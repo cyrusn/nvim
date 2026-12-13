@@ -18,7 +18,7 @@ wk.add({
 	{ "<leader>b", group = "Buffer" },
 	{ "<leader>x", group = "Trouble" },
 	{ "<leader>l", group = "System" },
-	{ "<leader>a", group = "AI" },
+	{ "<leader>v", group = "Visit" },
 	{ "<leader>sh", group = "Search History" },
 	{ "<leader>sg", group = "Search Git" },
 	{ "<leader>s/", group = "Grep" },

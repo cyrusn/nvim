@@ -1,8 +1,6 @@
 local MiniVisits = require("mini.visits")
-local MiniExtra = require("mini.extra")
 
 MiniVisits.setup()
-MiniExtra.setup()
 
 -- Create and select
 local map_vis = function(keys, call, desc)

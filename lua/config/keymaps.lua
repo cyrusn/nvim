@@ -43,9 +43,9 @@ vim.keymap.set("n", "<leader>lh", "<cmd>checkhealth<cr>", { desc = "Check Health
 
 -- code
 vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "Code Action" })
-vim.keymap.set('n', '<leader>cq', function()
-  vim.fn.setqflist({}, 'r')
-  print("Quickfix list cleared!")
+vim.keymap.set("n", "<leader>cq", function()
+	vim.fn.setqflist({}, "r")
+	print("Quickfix list cleared!")
 end, { desc = "Clear quickfix list" })
 
 -- quickfix
@@ -57,4 +57,4 @@ vim.keymap.set("n", "<leader>uq", toggle_quickfix, { desc = "Toggle Quickfix Win
 vim.keymap.set("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Prev Buffer" })
 vim.keymap.set("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next Buffer" })
 vim.keymap.set("n", "<leader>ba", "<cmd>b#<cr>", { desc = "Alternative Buffer" })
-vim.keymap.set("n", "<Esc><Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
+vim.keymap.set("n", "<Esc><Esc>", "<cmd>silent nohlsearch<CR>", { desc = "Clear search highlight" })

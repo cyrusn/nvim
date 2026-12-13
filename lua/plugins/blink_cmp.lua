@@ -2,7 +2,7 @@ vim.api.nvim_create_autocmd("PackChanged", {
 	callback = function(ev)
 		local name, kind = ev.data.spec.name, ev.data.kind
 		if name == "blink.cmp" and (kind == "install" or kind == "update") then
-			vim.system({ "cargo", "build", "--release" }, { cwd = ev.data.path }):wait()
+			require("blink.cmp").download({ force = true, tags = "*" }):pwait()
 		end
 	end,
 })
@@ -20,13 +20,7 @@ cmp.setup({
 		preset = "default",
 		["<C-Space>"] = false,
 		["<C-s>"] = { "show", "show_documentation", "hide_documentation" },
-		["<TAB>"] = {
-			"snippet_forward",
-			function()
-				return require("sidekick").nes_jump_or_apply()
-			end,
-			"fallback",
-		},
+		["<TAB>"] = false,
 	},
 	signature = { enabled = true },
 	fuzzy = { implementation = "prefer_rust" },

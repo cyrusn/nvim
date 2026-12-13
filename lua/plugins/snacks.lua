@@ -4,8 +4,19 @@ require("snacks").setup({
 	bufdelete = { enabled = true },
 	indent = { enabled = true },
 	lazygit = { enabled = true },
+	notifier = {
+		enabled = true,
+		style = "minimal",
+		width = { min = 40, max = 0.4 },
+		height = { min = 1, max = 0.6 },
+		top_down = false,
+		margin = {
+			top = 0,
+			right = 0,
+			bottom = 1,
+		},
+	},
 	quickfile = { enabled = true },
-	scratch = { enabled = true },
 	statuscolumn = { enabled = true },
 	terminal = { enabled = true },
 	toggle = { enabled = true },
@@ -17,8 +28,8 @@ vim.keymap.set("n", "<leader>b.", "<cmd>lua Snacks.scratch()<cr>", { desc = "Tog
 vim.keymap.set("n", "<leader>bs", "<cmd>lua Snacks.scratch.select()<cr>", { desc = "Select Scratch Buffer" })
 vim.keymap.set("n", "<leader>bd", "<cmd>lua Snacks.bufdelete.delete()<cr>", { desc = "Delete Buffer" })
 vim.keymap.set("n", "<leader>bo", "<cmd>lua Snacks.bufdelete.other()<cr>", { desc = "Delete other buffers" })
-
 vim.keymap.set("n", "<leader>ut", "<cmd>lua Snacks.terminal()<cr>", { desc = "Terminal" })
+
 vim.api.nvim_create_autocmd("VimEnter", {
 	group = vim.api.nvim_create_augroup("cyrusn_snacks_toggle", { clear = true }),
 	callback = function()

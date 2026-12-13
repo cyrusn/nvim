@@ -1,6 +1,5 @@
 local submodules = {
 	"mini",
-	"colorscheme",
 }
 
 for _, dir in ipairs(submodules) do

@@ -5,11 +5,8 @@ vim.pack.add({
 	"https://github.com/neovim/nvim-lspconfig",
 })
 
-local capabilities = vim.tbl_deep_extend(
-	"force",
-	vim.lsp.protocol.make_client_capabilities(),
-	require("mini.completion").get_lsp_capabilities()
-)
+require("plugins.blink_cmp")
+local capabilities = require("blink.cmp").get_lsp_capabilities(nil, true)
 
 local lsp_servers = {
 	lua_ls = {
@@ -88,8 +85,22 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		map("n", "gr", vim.lsp.buf.references, "References")
 		map("n", "<leader>rn", vim.lsp.buf.rename, "Rename")
 		map("n", "<leader>ca", vim.lsp.buf.code_action, "Code Action")
-		map("n", "[d", vim.diagnostic.goto_prev, "Previous Diagnostic")
-		map("n", "]d", vim.diagnostic.goto_next, "Next Diagnostic")
+		map("n", "[d", function()
+			vim.diagnostic.jump({
+				count = -1,
+				on_jump = function(_, bufnr)
+					vim.diagnostic.open_float(nil, { bufnr = bufnr, scope = "cursor", focus = false })
+				end,
+			})
+		end, "Previous Diagnostic")
+		map("n", "]d", function()
+			vim.diagnostic.jump({
+				count = 1,
+				on_jump = function(_, bufnr)
+					vim.diagnostic.open_float(nil, { bufnr = bufnr, scope = "cursor", focus = false })
+				end,
+			})
+		end, "Next Diagnostic")
 		map("n", "gl", vim.diagnostic.open_float, "Line Diagnostics")
 		map("i", "<C-k>", vim.lsp.buf.signature_help, "Signature Help")
 	end,
@@ -106,14 +117,46 @@ ensure_installed[#ensure_installed + 1] = "copilot"
 
 local enabled_servers = {}
 
+local external_commands = {
+	lua_ls = "lua-language-server",
+	eslint = "vscode-eslint-language-server",
+	emmet_ls = "emmet-language-server",
+	html = "vscode-html-language-server",
+	ts_ls = "typescript-language-server",
+	gopls = "gopls",
+	basedpyright = "basedpyright-langserver",
+	copilot = "copilot",
+}
+
+local function is_server_available(server, server_config)
+	local cmd = server_config and server_config.cmd
+	if type(cmd) == "table" then
+		local executable = cmd[1]
+		return type(executable) == "string" and vim.fn.executable(executable) == 1
+	end
+
+	if type(cmd) == "function" then
+		local external = external_commands[server]
+		if external and vim.fn.executable(external) == 1 then
+			return true
+		end
+
+		local package = require("mason-lspconfig").get_mappings().lspconfig_to_package[server]
+		if package then
+			local ok, mason_package = pcall(require("mason-registry").get_package, package)
+			return ok and mason_package:is_installed()
+		end
+	end
+
+	return false
+end
+
 local function enable_available_servers()
 	local unavailable = {}
 	for _, server in ipairs(ensure_installed) do
 		local server_config = vim.lsp.config[server]
-		local cmd = server_config and server_config.cmd
-		local executable = type(cmd) == "table" and cmd[1] or nil
 		if not enabled_servers[server] then
-			if type(executable) == "string" and vim.fn.executable(executable) == 1 then
+			if is_server_available(server, server_config) then
 				vim.lsp.enable(server)
 				enabled_servers[server] = true
 			else

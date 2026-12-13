@@ -24,8 +24,24 @@ vim.opt.listchars = {
 }
 
 -- Statusline & Winbar
-vim.opt.statusline = "%<%f %h%m%r %= %y [%{&fenc==''?&enc:&fenc}] [Loc:%l,%c] [%P | %L]"
-vim.opt.winbar = "%<%f %h%m%r"
+vim.opt.statusline = "%<%f %h%m%r %= %{luaeval('os.date(\"%Y-%m-%d %H:%M:%S\")')}"
+vim.opt.winbar = "%<%f %h%m%r %= %y [%{&fenc==''?&enc:&fenc}] [Loc:%l,%c] [%P | %L]"
+
+-- Stop any existing timer if you reload your config
+if _G.statusline_timer then
+	_G.statusline_timer:stop()
+	_G.statusline_timer:close()
+end
+
+-- Save to _G so Lua never garbage-collects it
+_G.statusline_timer = vim.uv.new_timer()
+_G.statusline_timer:start(
+	0,
+	1000,
+	vim.schedule_wrap(function()
+		vim.cmd("redrawstatus!")
+	end)
+)
 
 -- Indentation & Folding
 vim.opt.expandtab = true
@@ -49,4 +65,3 @@ vim.g.netrw_winsize = 30
 vim.g.netrw_sizestyle = "h"
 vim.g.netrw_localrmdir = "rm -rf"
 vim.g.netrw_bufsettings = "noma nomod nu nobl nowrap ro"
-
