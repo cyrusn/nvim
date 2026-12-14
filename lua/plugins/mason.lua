@@ -83,7 +83,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		map("n", "gd", vim.lsp.buf.definition, "Definition")
 		map("n", "gD", vim.lsp.buf.declaration, "Declaration")
 		map("n", "gr", vim.lsp.buf.references, "References")
-		map("n", "<leader>rn", vim.lsp.buf.rename, "Rename")
 		map("n", "<leader>ca", vim.lsp.buf.code_action, "Code Action")
 		map("n", "[d", function()
 			vim.diagnostic.jump({

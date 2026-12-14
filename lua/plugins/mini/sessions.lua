@@ -20,16 +20,6 @@ local load_project_session = function()
 		return
 	end
 
-	local legacy_name = legacy_session_name()
-	if MiniSessions.detected[legacy_name] then
-		vim.notify(
-			string.format("Loading legacy session %s; it will migrate on exit", legacy_name),
-			vim.log.levels.INFO
-		)
-		MiniSessions.read(legacy_name)
-		return
-	end
-
 	vim.notify(string.format("No session found for %s", project_root()), vim.log.levels.INFO)
 end
 
