@@ -23,9 +23,8 @@ vim.opt.listchars = {
 	leadmultispace = "│·",
 }
 
--- Statusline & Winbar
-vim.opt.statusline = "%<%f %h%m%r %= %{luaeval('os.date(\"%Y-%m-%d %H:%M:%S\")')}"
-vim.opt.winbar = "%<%f %h%m%r %= %y [%{&fenc==''?&enc:&fenc}] [Loc:%l,%c] [%P | %L]"
+vim.opt.winbar = "%<%f %h%m%r %= %{luaeval('os.date(\"%Y-%m-%d %H:%M:%S\")')}"
+vim.opt.statusline = "%<%f %h%m%r %= %y [%{&fenc==''?&enc:&fenc}] [Loc:%l,%c] [%P | %L]"
 
 -- Stop any existing timer if you reload your config
 if _G.statusline_timer then

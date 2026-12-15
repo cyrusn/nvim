@@ -57,4 +57,4 @@ vim.keymap.set("n", "<leader>uq", toggle_quickfix, { desc = "Toggle Quickfix Win
 vim.keymap.set("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Prev Buffer" })
 vim.keymap.set("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next Buffer" })
 vim.keymap.set("n", "<leader>ba", "<cmd>b#<cr>", { desc = "Alternative Buffer" })
-vim.keymap.set("n", "<Esc><Esc>", "<cmd>silent nohlsearch<CR>", { desc = "Clear search highlight" })
+vim.keymap.set("n", "<Esc><Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight", silent = true })
