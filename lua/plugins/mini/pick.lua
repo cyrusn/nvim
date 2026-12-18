@@ -1,59 +1,54 @@
-require("mini.pick").setup({
+local MiniPick = require("mini.pick")
+local mini = require("plugins.mini")
+
+MiniPick.setup({
 	mappings = {
 		refine = "<C-y>",
 		refine_marked = "<C-q>",
 	},
-	window = {
-		config = {
-			border = "double",
-			anchor = "NW",
-			width = math.floor(vim.o.columns * 0.6),
-			height = math.floor(vim.o.lines * 0.4),
-			col = math.floor(vim.o.columns * 0.2),
-			row = math.floor(vim.o.lines * 0.3),
-		},
-		prompt = "❯ ",
-	},
 })
 
-local function pickers()
-	local names = vim.tbl_keys(MiniPick.registry)
-	table.sort(names)
-	MiniPick.start({
-		source = {
-			items = names,
-			name = "Pickers",
-			choose = function(name)
-				local picker = MiniPick.registry[name]
-				if picker then
-					vim.schedule(picker)
-				end
-			end,
-		},
-	})
-end
+MiniPick.registry.registry = function()
+	local exclude = { "lsp", "list", "registry", "resume" }
 
-MiniPick.registry.pickers = pickers
+	local items = vim.tbl_filter(function(name)
+		return not vim.tbl_contains(exclude, name)
+	end, vim.tbl_keys(MiniPick.registry))
+
+	table.sort(items)
+
+	local source = { items = items, name = "Registry", choose = function() end }
+	local chosen_picker_name = MiniPick.start({ source = source })
+	if chosen_picker_name == nil then
+		return
+	end
+	return MiniPick.registry[chosen_picker_name]()
+end
 
 vim.keymap.set("n", "<leader>,", MiniPick.builtin.buffers, { desc = "Buffers" })
 vim.keymap.set("n", "<leader>/", MiniPick.builtin.grep_live, { desc = "Grep" })
-vim.keymap.set("n", "<leader>p", MiniPick.registry.pickers, { desc = "Pickers" })
+vim.keymap.set({ "n", "v" }, "<leader>p", MiniPick.registry.registry, { desc = "Pickers" })
 vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Pickers Resume" })
 vim.keymap.set("n", "<leader><space>", MiniPick.builtin.files, { desc = "Find Files" })
-vim.keymap.set("n", "<leader>fd", function()
-	MiniExtra.pickers.git_files({ scope = "modified" })
-end, { desc = "Git Status Files" })
 
-vim.keymap.set("n", "<leader>s/w", function()
-	local pattern = vim.fn.expand("<cword>")
-	if pattern ~= "" then
-		MiniPick.builtin.grep({ pattern = pattern })
+local function scoped(name, picker, scopes)
+	assert(type(picker) == "function", "Unknown picker: " .. name)
+	local actions = {}
+	for k, v in pairs(scopes) do
+		local suffix = type(k) == "number" and v or k
+		actions[suffix] = function(local_opts)
+			local resolved = type(v) == "function" and v() or v
+			local base_opts = type(resolved) == "table" and resolved or { scope = resolved }
+			return picker(vim.tbl_extend("force", base_opts, local_opts or {}))
+		end
 	end
-end, { desc = "Grep Word" })
+	mini.flatten(name, actions)
+end
 
-vim.keymap.set("n", "<leader>shn", function()
-	require("snacks.notifier").show_history()
-end, { desc = "Notification History" })
-vim.keymap.set("n", "<leader>sH", MiniPick.builtin.help, { desc = "Help" })
-vim.keymap.set("n", "<leader>ci", vim.lsp.buf.incoming_calls, { desc = "Calls Incoming" })
-vim.keymap.set("n", "<leader>co", vim.lsp.buf.outgoing_calls, { desc = "Calls Outgoing" })
+scoped("grep", MiniPick.builtin.grep, {
+	word = function()
+		return { pattern = vim.fn.expand("<cword>") }
+	end,
+})
+
+return { scoped = scoped }

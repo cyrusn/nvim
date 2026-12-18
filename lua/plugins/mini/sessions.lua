@@ -36,9 +36,13 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
 	callback = function()
 		require("mini.sessions").write(session_name())
 	end,
+	e,
 })
 
-vim.keymap.set("n", "<leader>ql", load_project_session, { desc = "Load Project Session" })
-vim.keymap.set("n", "<leader>qs", "<cmd>lua MiniSessions.select()<cr>", { desc = "Select Session" })
-vim.keymap.set("n", "<leader>qd", '<cmd>lua MiniSessions.select("delete")<cr>', { desc = "Delete Session" })
-vim.keymap.set("n", "<leader>lr", "<cmd>lua require('mini.sessions').restart()<cr>", { desc = "Restart" })
+require("plugins.mini").flatten("session", {
+	load = load_project_session,
+	select = MiniSessions.select,
+	delete = function() MiniSessions.select("delete")
+	end,
+	restart = MiniSessions.restart,
+})

@@ -5,8 +5,8 @@ vim.pack.add({
 	"https://github.com/neovim/nvim-lspconfig",
 })
 
-require("plugins.blink_cmp")
-local capabilities = require("blink.cmp").get_lsp_capabilities(nil, true)
+-- require("plugins.blink_cmp")
+-- local capabilities = require("blink.cmp").get_lsp_capabilities(nil, true)
 
 local lsp_servers = {
 	lua_ls = {
@@ -83,7 +83,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		map("n", "gd", vim.lsp.buf.definition, "Definition")
 		map("n", "gD", vim.lsp.buf.declaration, "Declaration")
 		map("n", "gr", vim.lsp.buf.references, "References")
-		map("n", "<leader>ca", vim.lsp.buf.code_action, "Code Action")
 		map("n", "[d", function()
 			vim.diagnostic.jump({
 				count = -1,
@@ -226,7 +225,6 @@ require("mason-tool-installer").setup({
 })
 
 for server, config in pairs(lsp_servers) do
-	config.capabilities = capabilities
 	vim.lsp.config(server, config)
 end
 

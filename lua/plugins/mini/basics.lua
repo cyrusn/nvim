@@ -6,7 +6,7 @@ local mini_basics_opts = {
 	},
 	mappings = {
 		basic = true,
-		option_toggle_prefix = "",
+		option_toggle_prefix = "<leader>u",
 		windows = true,
 		move_with_alt = true,
 	},

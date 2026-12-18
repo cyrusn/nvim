@@ -1,0 +1,40 @@
+local miniclue = require("mini.clue")
+local miniclue_opts = {
+	triggers = {
+		{ mode = { "n", "x" }, keys = "<leader>" },
+		{ mode = "n", keys = "[" },
+		{ mode = "n", keys = "]" },
+		{ mode = "i", keys = "<C-x>" },
+		{ mode = { "n", "x" }, keys = "g" },
+		{ mode = { "n", "x" }, keys = "'" },
+		{ mode = { "n", "x" }, keys = "`" },
+		{ mode = { "n", "x" }, keys = '"' },
+		{ mode = { "i", "c" }, keys = "<C-r>" },
+		{ mode = "n", keys = "<C-w>" },
+		{ mode = { "n", "x" }, keys = "z" },
+	},
+
+	clues = {
+		miniclue.gen_clues.square_brackets(),
+		miniclue.gen_clues.builtin_completion(),
+		miniclue.gen_clues.g(),
+		miniclue.gen_clues.marks(),
+		miniclue.gen_clues.registers(),
+		miniclue.gen_clues.windows({
+			submode_move = true,
+			submode_navigate = true,
+			submode_resize = true,
+		}),
+		miniclue.gen_clues.z(),
+		{ mode = "n", keys = "<leader>g", desc = "+Git" },
+		{ mode = "n", keys = "<leader>u", desc = "+Toggle" },
+		{ mode = "n", keys = "<leader>l", desc = "+System" },
+		{ mode = "n", keys = "<leader>v", desc = "+Visits" },
+		{ mode = "n", keys = "gr", desc = "+LSP" },
+	},
+	window = {
+		delay = 500,
+	},
+}
+
+miniclue.setup(miniclue_opts)

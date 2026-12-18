@@ -17,8 +17,9 @@ nvim ~/.config/nvim/
 
 - `init.lua` sets the leader keys and loads top-level `lua/config/*.lua` and
   `lua/plugins/*.lua` modules.
-- `lua/config/submodules.lua` loads the configured plugin subdirectories;
-  MiniNotify is retained but skipped in favor of Snacks notifications.
+- `lua/config/submodules.lua` loads the configured plugin subdirectories,
+  loading each directory's `init.lua` first and initializing MiniPick and
+  MiniExtra before the other Mini modules.
 - `lua/plugins/mini/` contains the Mini.nvim module configuration.
 - `lua/plugins/snacks.lua` configures Snacks and its mappings and toggles.
 - `nvim-pack-lock.json` records plugin revisions.
@@ -35,14 +36,47 @@ The leader key is Space.
   pickers. Use `<leader><space>` for files, `<leader>/` for live grep,
   `<leader>,` for buffers, `<leader>p` for picker selection and
   `<leader><tab>` to resume a picker.
-- MiniFiles provides the explorer at `<leader>e`. Snacks provides buffer
-  deletion (`<leader>bd`, `<leader>bo`), Lazygit (`<leader>gg`), scratch
+- MiniBufremove exposes buffer deletion actions in the `<leader>p` picker.
+- MiniFiles provides the explorer at `<leader>e`. Snacks provides Lazygit
+  (`<leader>gg`), scratch
   buffers (`<leader>b.`, `<leader>bs`), a terminal (`<leader>ut`), indentation
   guides, the status column, notifications and UI toggles. `<leader>shn`
   opens notification history.
 - Which-key shows keymap hints; `<leader>?` shows buffer-local keymaps.
 - `<leader>lp` updates plugins, `<leader>ld` deletes a plugin interactively,
   and `<leader>lh` opens health checks.
+
+### Adding picker entries
+
+Loaded feature modules can add individual or grouped actions to `<leader>p`:
+
+```lua
+local mini = require("plugins.mini")
+local actions = {
+  action = function() print("Example action") end,
+  command = "<cmd>echo 'Example command'<cr>",
+}
+mini.flatten("example", actions)
+mini.group("example_actions", actions)
+```
+
+This registers `example_action` and an `example_actions` picker. Grouped
+actions are sorted by name and run after the picker closes. Register after
+`mini/pick.lua` has initialized MiniPick, and avoid names already in use.
+Strings may be `<cmd>...<cr>` mappings or plain Ex commands.
+
+For scoped picker variants, use the shared helper:
+
+```lua
+require("plugins.mini.pick").scoped(
+  "history",
+  require("mini.extra").pickers.history,
+  { search_forward = "/" }
+)
+```
+
+This registers `history_search_forward`. Named entries can also return option
+tables dynamically; see `grep_word` in `mini/pick.lua`.
 
 ## Git
 
