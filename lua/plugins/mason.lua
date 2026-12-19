@@ -25,6 +25,10 @@ local lsp_servers = {
 						"Snacks",
 					},
 				},
+				workspace = {
+					checkThirdParty = false,
+					library = { vim.env.VIMRUNTIME },
+				},
 				codeLens = { enable = true },
 			},
 		},

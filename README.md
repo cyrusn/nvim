@@ -18,9 +18,10 @@ nvim ~/.config/nvim/
 - `init.lua` sets the leader keys and loads top-level `lua/config/*.lua` and
   `lua/plugins/*.lua` modules.
 - `lua/config/submodules.lua` loads the configured plugin subdirectories,
-  loading each directory's `init.lua` first and initializing MiniPick and
-  MiniExtra before the other Mini modules.
-- `lua/plugins/mini/` contains the Mini.nvim module configuration.
+  loading each directory's `init.lua` first.
+- `lua/plugins/mini/` groups Mini.nvim configuration into `init.lua`,
+  `edit.lua`, `appearence.lua`, and `workflow.lua`, with keymaps and picker
+  entries next to their related module setup.
 - `lua/plugins/snacks.lua` configures Snacks and its mappings and toggles.
 - `nvim-pack-lock.json` records plugin revisions.
 
@@ -52,39 +53,39 @@ Loaded feature modules can add individual or grouped actions to `<leader>p`:
 
 ```lua
 local mini = require("plugins.mini")
-local actions = {
-  action = function() print("Example action") end,
-  command = "<cmd>echo 'Example command'<cr>",
-}
-mini.flatten("example", actions)
-mini.group("example_actions", actions)
+mini.flatten({
+  example = {
+    action = function() print("Example action") end,
+    command = "<cmd>echo 'Example command'<cr>",
+  },
+  list = { "quickfix", "location" },
+})
+mini.group({
+  history = {
+    "cmd",
+    "search",
+    custom = "<cmd>echo 'Example command'<cr>",
+  },
+}, { exclude = { "history", "registry" } })
 ```
 
-This registers `example_action` and an `example_actions` picker. Grouped
-actions are sorted by name and run after the picker closes. Register after
-`mini/pick.lua` has initialized MiniPick, and avoid names already in use.
-Strings may be `<cmd>...<cr>` mappings or plain Ex commands.
-
-For scoped picker variants, use the shared helper:
-
-```lua
-require("plugins.mini.pick").scoped(
-  "history",
-  require("mini.extra").pickers.history,
-  { search_forward = "/" }
-)
-```
-
-This registers `history_search_forward`. Named entries can also return option
-tables dynamically; see `grep_word` in `mini/pick.lua`.
+This registers `example_action`, `list_quickfix`, `list_location`, and the
+`+history` group. Unnamed strings are scopes for the picker named by the
+table key; named strings are Ex commands (plain or `<cmd>...<cr>`), and
+named functions are callbacks. Named actions override scopes with the same
+name. Registry entries with matching names are overwritten. Either helper
+accepts an optional `exclude` list of exact registry names to hide from
+`<leader>p`; exclusions accumulate across calls and do not remove entries
+from `:Pick`. Include the `+` when excluding a group. Grouped actions are
+sorted by name and run after the picker closes. Register after
+`mini/workflow.lua` initializes MiniPick.
 
 ## Git
 
 MiniGit provides `:Git`; MiniDiff provides hunk signs and actions. `[h` and
 `]h` move between hunks; `<leader>gs` stages and `<leader>gr` resets the
-current hunk. `<leader>gp` toggles the hunk overlay. `<leader>gS`,
-`<leader>gR`, and `<leader>gu` stage, reset, and unstage the current buffer;
-`<leader>gB` opens a vertical blame view.
+current hunk. Buffer Git actions and the hunk overlay toggle are available
+as `git_*` entries in `<leader>p`.
 
 ## Language support
 
@@ -99,9 +100,8 @@ LSP mappings include `K` for hover, `gd` for definition, `gD` for declaration,
 
 ## Sessions
 
-MiniSessions saves a project-root-based session on exit. `<leader>ql` loads
-the current project's session; `<leader>qs` selects one and `<leader>qd`
-selects one to delete.
+MiniSessions saves a project-root-based session on exit. Use the `session_*`
+entries in `<leader>p` to load, select, delete, or restart sessions.
 
 ## Formatting
 

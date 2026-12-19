@@ -28,4 +28,6 @@ for _, dir in ipairs(submodules) do
 			require("plugins." .. dir .. "." .. name)
 		end
 	end
+
+	require("plugins." .. dir).setup()
 end
