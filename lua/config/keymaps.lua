@@ -54,4 +54,4 @@ vim.keymap.set("n", "<leader>uq", toggle_quickfix, { desc = "Toggle Quickfix Win
 vim.keymap.set("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Prev Buffer" })
 vim.keymap.set("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next Buffer" })
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
-vim.keymap.set("n", "<leader>gg", "<cmd>terminal lazygit<CR>", { desc = "Open Lazygit" })
+vim.keymap.set("n", "<leader>g", "<cmd>terminal lazygit<CR>", { desc = "Open Lazygit" })

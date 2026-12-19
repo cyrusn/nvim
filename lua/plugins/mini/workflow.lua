@@ -19,7 +19,7 @@ require("mini.basics").setup({
 	},
 })
 mini.flatten({
-	basic = { write_all = "<cmd>wa<cr>" },
+	basic = { write_all = "<cmd>wa<cr>", write = "<cmd>w<cr>" },
 })
 
 -- mini.bufremove
@@ -43,39 +43,21 @@ mini.flatten({
 })
 
 -- mini.diff and mini.git
-local mini_diff_opts = {
+local MiniDiff = require("mini.diff")
+require("mini.git").setup()
+MiniDiff.setup({
 	view = {
 		style = "sign",
 		signs = { add = "+", change = "~", delete = "-" },
 	},
-	mappings = {
-		apply = "<leader>gs",
-		reset = "<leader>gr",
-		textobject = "ih",
-		goto_prev = "[h",
-		goto_next = "]h",
-		goto_first = "[H",
-		goto_last = "]H",
-	},
-}
-
-local MiniDiff = require("mini.diff")
-require("mini.git").setup()
-MiniDiff.setup(mini_diff_opts)
-
-vim.keymap.set("n", "<leader>gs", function()
-	return MiniDiff.operator("apply") .. "ih"
-end, { expr = true, desc = "Stage Hunk" })
-vim.keymap.set("n", "<leader>gr", function()
-	return MiniDiff.operator("reset") .. "ih"
-end, { expr = true, desc = "Reset Hunk" })
+})
 
 mini.flatten({
 	git = {
 		stage_buffer = "<cmd>Git add %<cr>",
 		reset_buffer = "<cmd>Git restore --worktree -- %<cr>",
 		unstage_buffer = "<cmd>Git restore --staged -- %<cr>",
-		toggle_hunk_overlay = MiniDiff.toggle_overlay,
+		toggle_overlay = MiniDiff.toggle_overlay,
 		diff_buffer = "<cmd>Git diff -- %<cr>",
 		diff_staged_buffer = "<cmd>Git diff --cached -- %<cr>",
 		blame_buffer = "<cmd>vertical Git blame -- %<cr>",
@@ -88,7 +70,7 @@ mini.flatten({
 	history = { "cmd", "search" },
 	list = { "quickfix", "location", "jump", "change" },
 	buf_lines = { "current" },
-}, { exclude = { "list", "history" } })
+}, { exclude = { "list", "history", "buf_lines", "registry", "cli" } })
 
 -- mini.files
 local MiniFiles = require("mini.files")
@@ -139,7 +121,7 @@ mini.flatten({
 			)
 		end,
 	},
-}, { exclude = { "cli" } })
+})
 
 -- mini.sessions
 local MiniSessions = require("mini.sessions")
@@ -197,6 +179,7 @@ local MiniVisits = require("mini.visits")
 
 MiniVisits.setup()
 
+-- Iterate based on recency
 local sort_latest = MiniVisits.gen_sort.default({ recency_weight = 1 })
 local map_iterate_core = function(lhs, direction, desc)
 	local opts = { filter = "core", sort = sort_latest, wrap = true }
@@ -205,13 +188,23 @@ local map_iterate_core = function(lhs, direction, desc)
 	end
 	vim.keymap.set("n", lhs, rhs, { desc = desc })
 end
-map_iterate_core("[v", "forward", "Core label (earlier)")
-map_iterate_core("]v", "backward", "Core label (later)")
+
+map_iterate_core("[[", "forward", "Previous label")
+map_iterate_core("]]", "backward", "Next label")
+
+local clear_labels = function()
+	local default_filter = MiniVisits.gen_filter.default()
+	local labels = MiniVisits.list_labels("", "", { filter = default_filter })
+	for _, label in ipairs(labels) do
+		MiniVisits.remove_label(label, "", "")
+	end
+end
 
 mini.flatten({
 	visit = {
 		add = '<cmd>lua MiniVisits.add_label("core")<cr>',
 		remove = '<cmd>lua MiniVisits.remove_label("core")<cr>',
 		select = '<cmd>lua MiniVisits.select_path(nil, { filter = "core" })<cr>',
+		clear = clear_labels,
 	},
 })
