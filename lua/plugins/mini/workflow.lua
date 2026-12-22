@@ -1,76 +1,56 @@
 local mini = require("plugins.mini")
 
--- mini.basics
-require("mini.basics").setup({
-	options = {
-		basic = true,
-		extra_ui = false,
-		win_borders = "default",
-	},
+-- mini.pick
+local MiniPick = require("mini.pick")
+MiniPick.setup({
 	mappings = {
-		basic = true,
-		option_toggle_prefix = "<leader>u",
-		windows = true,
-		move_with_alt = true,
-	},
-	autocommands = {
-		basic = true,
-		relnum_in_visual_mode = false,
+		refine = "<C-y>",
+		refine_marked = "<C-q>",
 	},
 })
-mini.flatten({
-	basic = { write_all = "<cmd>wa<cr>", write = "<cmd>w<cr>" },
-})
 
--- mini.bufremove
-local bufremove = require("mini.bufremove")
-bufremove.setup()
-
-local function delete_other_buffers()
-	local current = vim.api.nvim_get_current_buf()
-	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-		if buf ~= current and vim.bo[buf].buflisted then
-			bufremove.delete(buf, false)
-		end
-	end
-end
+vim.keymap.set("n", "<leader>,", MiniPick.builtin.buffers, { desc = "Buffers" })
+vim.keymap.set("n", "<leader>/", MiniPick.builtin.grep_live, { desc = "Grep" })
+vim.keymap.set({ "n", "x" }, "<leader>p", "<cmd>Pick registry<cr>", { desc = "Command Palette" })
+vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Resume Picker" })
+vim.keymap.set("n", "<leader><space>", MiniPick.builtin.files, { desc = "Find Files" })
 
 mini.flatten({
-	buf = {
-		delete = "<cmd>lua MiniBufremove.delete(0, false)<cr>",
-		delete_others = delete_other_buffers,
+	grep = {
+		word = function(local_opts)
+			return MiniPick.builtin.grep(
+				vim.tbl_extend("force", { pattern = vim.fn.expand("<cword>") }, local_opts or {})
+			)
+		end,
 	},
 })
 
--- mini.diff and mini.git
-local MiniDiff = require("mini.diff")
-require("mini.git").setup()
-MiniDiff.setup({
-	view = {
-		style = "sign",
-		signs = { add = "+", change = "~", delete = "-" },
-	},
-})
-
-mini.flatten({
-	git = {
-		stage_buffer = "<cmd>Git add %<cr>",
-		reset_buffer = "<cmd>Git restore --worktree -- %<cr>",
-		unstage_buffer = "<cmd>Git restore --staged -- %<cr>",
-		toggle_overlay = MiniDiff.toggle_overlay,
-		diff_buffer = "<cmd>Git diff -- %<cr>",
-		diff_staged_buffer = "<cmd>Git diff --cached -- %<cr>",
-		blame_buffer = "<cmd>vertical Git blame -- %<cr>",
-	},
-})
-
--- mini.extra
+-- mini.extra (pickers, LSP & diagnostics)
 require("mini.extra").setup()
 mini.flatten({
 	history = { "cmd", "search" },
 	list = { "quickfix", "location", "jump", "change" },
 	buf_lines = { "current" },
-}, { exclude = { "list", "history", "buf_lines", "registry", "cli" } })
+	lsp = {
+		"declaration",
+		"definition",
+		"document_symbol",
+		"implementation",
+		"references",
+		"type_definition",
+		"workspace_symbol",
+		"workspace_symbol_live",
+		code_action = vim.lsp.buf.code_action,
+		rename = vim.lsp.buf.rename,
+		incoming_calls = vim.lsp.buf.incoming_calls,
+		outgoing_calls = vim.lsp.buf.outgoing_calls,
+	},
+	diagnostic = {
+		"current",
+		float = vim.diagnostic.open_float,
+		quickfix = vim.diagnostic.setqflist,
+	},
+}, { exclude = { "list", "history", "buf_lines", "registry", "cli", "lsp" } })
 
 -- mini.files
 local MiniFiles = require("mini.files")
@@ -88,49 +68,94 @@ MiniFiles.setup({
 		width_preview = 60,
 	},
 })
-local minifiles_toggle = function(...)
-	if MiniFiles.close() == nil then
-		MiniFiles.open(...)
+
+vim.keymap.set("n", "<leader>e", function()
+	if MiniFiles.close() ~= nil then
+		return
+	end
+	local path = vim.api.nvim_buf_get_name(0)
+	MiniFiles.open(path ~= "" and vim.uv.fs_stat(path) and path or nil)
+end, { desc = "Explorer" })
+
+-- mini.bufremove
+local MiniBufremove = require("mini.bufremove")
+MiniBufremove.setup()
+
+local function delete_other_buffers()
+	local current = vim.api.nvim_get_current_buf()
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if buf ~= current and vim.bo[buf].buflisted then
+			MiniBufremove.delete(buf, false)
+		end
 	end
 end
 
-vim.keymap.set("n", "<leader>e", function()
-	minifiles_toggle(vim.api.nvim_buf_get_name(0))
-end, { desc = "Explorer" })
-
--- mini.pick
-local MiniPick = require("mini.pick")
-MiniPick.setup({
-	mappings = {
-		refine = "<C-y>",
-		refine_marked = "<C-q>",
+mini.flatten({
+	buf = {
+		write = "<cmd>w<cr>",
+		write_all = "<cmd>wa<cr>",
+		delete = function()
+			MiniBufremove.delete(0, false)
+		end,
+		delete_others = delete_other_buffers,
 	},
 })
 
-vim.keymap.set("n", "<leader>,", MiniPick.builtin.buffers, { desc = "Buffers" })
-vim.keymap.set("n", "<leader>/", MiniPick.builtin.grep_live, { desc = "Grep" })
-vim.keymap.set({ "n", "v" }, "<leader>p", "<cmd>Pick registry<cr>", { desc = "Pickers" })
-vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Pickers Resume" })
-vim.keymap.set("n", "<leader><space>", MiniPick.builtin.files, { desc = "Find Files" })
+-- mini.bracketed
+require("mini.bracketed").setup({
+	indent = { suffix = "" },
+	diagnostic = { options = { float = { scope = "cursor", focus = false } } },
+})
+
+-- mini.git and mini.diff
+local MiniGit = require("mini.git")
+local MiniDiff = require("mini.diff")
+MiniGit.setup()
+MiniDiff.setup({
+	view = {
+		style = "sign",
+		signs = { add = "+", change = "~", delete = "-" },
+	},
+	options = {
+		wrap_goto = true,
+	},
+})
+
+local function diff_hunks_selection(action)
+	return function()
+		local range = mini.selection
+		if not range then
+			local line = vim.fn.line(".")
+			range = { line_start = line, line_end = line }
+		end
+		MiniDiff.do_hunks(0, action, range)
+	end
+end
 
 mini.flatten({
-	grep = {
-		word = function(local_opts)
-			return MiniPick.builtin.grep(
-				vim.tbl_extend("force", { pattern = vim.fn.expand("<cword>") }, local_opts or {})
-			)
-		end,
+	git = {
+		stage = "<cmd>Git add %<cr>",
+		stage_selection = diff_hunks_selection("apply"),
+		unstage = "<cmd>Git restore --staged -- %<cr>",
+		reset = "<cmd>Git restore --worktree -- %<cr>",
+		reset_selection = diff_hunks_selection("reset"),
+		overlay = MiniDiff.toggle_overlay,
+		diff = "<cmd>Git diff -- %<cr>",
+		diff_staged = "<cmd>Git diff --cached -- %<cr>",
+		blame = "<cmd>vertical Git blame -- %<cr>",
+		show_cursor = MiniGit.show_at_cursor,
+		lazygit = "<cmd>terminal lazygit<cr>",
 	},
 })
 
 -- mini.sessions
 local MiniSessions = require("mini.sessions")
-local project_root = function()
+local function project_root()
 	local cwd = assert(vim.uv.cwd())
 	return vim.fs.root(0, { ".git" }) or vim.fs.root(cwd, { ".git" }) or cwd
 end
 
-local session_name = function()
+local function session_name()
 	local root = project_root()
 	local basename = vim.fs.basename(root)
 	if basename == "" then
@@ -140,7 +165,22 @@ local session_name = function()
 	return string.format("%s-%s", basename, vim.fn.sha256(root):sub(1, 12))
 end
 
-local load_project_session = function()
+local function should_save_session()
+	local ignored_ft = { gitcommit = true, gitrebase = true }
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if
+			vim.bo[buf].buflisted
+			and vim.bo[buf].buftype == ""
+			and not ignored_ft[vim.bo[buf].filetype]
+			and vim.api.nvim_buf_get_name(buf) ~= ""
+		then
+			return true
+		end
+	end
+	return false
+end
+
+local function load_project_session()
 	local name = session_name()
 	if MiniSessions.detected[name] then
 		MiniSessions.read(name)
@@ -150,18 +190,18 @@ local load_project_session = function()
 	vim.notify(string.format("No session found for %s", project_root()), vim.log.levels.INFO)
 end
 
-local mini_sessions_opts = {
+MiniSessions.setup({
 	directory = vim.fn.stdpath("data") .. "/session",
 	autoread = false,
 	autowrite = false,
-}
-
-MiniSessions.setup(mini_sessions_opts)
+})
 
 vim.api.nvim_create_autocmd("VimLeavePre", {
 	group = vim.api.nvim_create_augroup("MiniSessionsAutoSave", { clear = true }),
 	callback = function()
-		MiniSessions.write(session_name())
+		if should_save_session() then
+			MiniSessions.write(session_name(), { verbose = false })
+		end
 	end,
 })
 
@@ -169,30 +209,28 @@ mini.flatten({
 	session = {
 		load = load_project_session,
 		select = MiniSessions.select,
-		delete = '<cmd>lua MiniSessions.select("delete")<cr>',
-		restart = MiniSessions.restart,
+		delete = function()
+			MiniSessions.select("delete")
+		end,
 	},
 })
 
 -- mini.visits
 local MiniVisits = require("mini.visits")
-
 MiniVisits.setup()
 
--- Iterate based on recency
 local sort_latest = MiniVisits.gen_sort.default({ recency_weight = 1 })
-local map_iterate_core = function(lhs, direction, desc)
+local function map_iterate_core(lhs, direction, desc)
 	local opts = { filter = "core", sort = sort_latest, wrap = true }
-	local rhs = function()
+	vim.keymap.set("n", lhs, function()
 		MiniVisits.iterate_paths(direction, vim.fn.getcwd(), opts)
-	end
-	vim.keymap.set("n", lhs, rhs, { desc = desc })
+	end, { desc = desc })
 end
 
 map_iterate_core("[[", "forward", "Previous label")
 map_iterate_core("]]", "backward", "Next label")
 
-local clear_labels = function()
+local function clear_labels()
 	local default_filter = MiniVisits.gen_filter.default()
 	local labels = MiniVisits.list_labels("", "", { filter = default_filter })
 	for _, label in ipairs(labels) do
@@ -202,9 +240,15 @@ end
 
 mini.flatten({
 	visit = {
-		add = '<cmd>lua MiniVisits.add_label("core")<cr>',
-		remove = '<cmd>lua MiniVisits.remove_label("core")<cr>',
-		select = '<cmd>lua MiniVisits.select_path(nil, { filter = "core" })<cr>',
+		add = function()
+			MiniVisits.add_label("core")
+		end,
+		remove = function()
+			MiniVisits.remove_label("core")
+		end,
+		select = function()
+			MiniVisits.select_path(nil, { filter = "core" })
+		end,
 		clear = clear_labels,
 	},
 })

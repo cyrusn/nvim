@@ -3,8 +3,7 @@
 ## Installation (macOS)
 
 Neovim 0.12 or newer is required. Plugin installation and updates use
-Neovim's built-in `vim.pack`; Blink downloads a fuzzy-matcher binary when it
-is installed or updated. Install the `tree-sitter` CLI to enable parser
+Neovim's built-in `vim.pack`. Install the `tree-sitter` CLI to enable parser
 installation.
 
 ```sh
@@ -17,39 +16,49 @@ nvim ~/.config/nvim/
 
 - `init.lua` sets the leader keys and loads top-level `lua/config/*.lua` and
   `lua/plugins/*.lua` modules.
-- `lua/config/submodules.lua` loads the configured plugin subdirectories,
-  loading each directory's `init.lua` first.
-- `lua/plugins/mini/` groups Mini.nvim configuration into `init.lua`,
-  `edit.lua`, `appearence.lua`, and `workflow.lua`, with keymaps and picker
-  entries next to their related module setup.
-- `lua/plugins/snacks.lua` configures Snacks and its mappings and toggles.
+- `lua/config/submodules.lua` initializes configured plugin subdirectories
+  (`lua/plugins/mini/`).
+- `lua/plugins/mini/init.lua` installs `mini.nvim`, provides the shared
+  `MiniPick` registry helper (`flatten`), and loads the module groups in
+  explicit order: `core.lua` (basics, hues, icons), `ui.lua` (statuscolumn,
+  indentscope, hipatterns, notify, cmdline, input, clue), `workflow.lua`
+  (pick, extra, files, bufremove, bracketed, git, diff, sessions, visits), and
+  `edit.lua` (ai, move, snippets, completion, keymap).
 - `nvim-pack-lock.json` records plugin revisions.
 
 ## Plugins and keymaps
 
 The leader key is Space.
 
-- Blink.cmp provides completion, documentation and signature help; `<C-s>`
-  shows completion or toggles its documentation. Its `<Tab>` mapping is
-  disabled, leaving Copilot Vim's default mapping available for ghost-text
-  acceptance. Friendly snippets are installed as a Blink source.
-- MiniPick and MiniExtra provide file, grep, buffer, Git, diagnostic and LSP
-  pickers. Use `<leader><space>` for files, `<leader>/` for live grep,
-  `<leader>,` for buffers, `<leader>p` for picker selection and
-  `<leader><tab>` to resume a picker.
-- MiniBufremove exposes buffer deletion actions in the `<leader>p` picker.
-- MiniFiles provides the explorer at `<leader>e`. Snacks provides Lazygit
-  (`<leader>gg`), scratch
-  buffers (`<leader>b.`, `<leader>bs`), a terminal (`<leader>ut`), indentation
-  guides, the status column, notifications and UI toggles. `<leader>shn`
-  opens notification history.
-- Which-key shows keymap hints; `<leader>?` shows buffer-local keymaps.
-- `<leader>lp` updates plugins, `<leader>ld` deletes a plugin interactively,
-  and `<leader>lh` opens health checks.
+- **Completion, snippets & Copilot**: `mini.completion` provides LSP and
+  fallback completion plus signature help, backed by `mini.snippets` and
+  `friendly-snippets`. `mini.keymap` wires `<Tab>` / `<S-Tab>` / `<CR>` across
+  snippets and the completion menu; `<C-y>` accepts the completion menu when
+  visible or accepts a `copilot.vim` suggestion otherwise.
+- **Command Palette & pickers**: `mini.pick` and `mini.extra` provide file,
+  grep, buffer, Git, diagnostic and LSP pickers. Use `<leader><space>` for
+  files, `<leader>/` for live grep, `<leader>,` for buffers, `<leader>p` for
+  the Command Palette, and `<leader><tab>` to resume the last picker.
+- **Navigation & buffers**: `mini.files` provides the file explorer at
+  `<leader>e`. `mini.bufremove` exposes `buf_write`, `buf_write_all`,
+  `buf_delete`, and `buf_delete_others` in `<leader>p`. `mini.visits` tracks
+  core files (`[[` / `]]` to cycle, `visit_*` in `<leader>p`). `mini.bracketed`
+  handles `[`/`]` navigation (including `[d`/`]d` diagnostics with cursor float;
+  `[i`/`]i` belong to `mini.indentscope`).
+- **UI & hints**: `mini.hues` provides the color scheme, `mini.icons` provides
+  file and LSP kind icons, `mini.statusline` renders the statusline with
+  relative paths, `mini.statuscolumn` and `mini.indentscope` style the gutter
+  and indent scopes, `mini.hipatterns` highlights `TODO`/`FIXME`/`HACK`/`NOTE`
+  and hex colors, `mini.notify` handles notifications (`notify_history` in
+  `<leader>p`), `mini.cmdline` and `mini.input` enhance prompts, and `mini.clue`
+  shows keymap hints. Spell checking is enabled automatically for prose
+  filetypes (`markdown`, `gitcommit`, `text`) and toggled anywhere with `\s`.
+- **System actions**: `sys_update`, `sys_health`, `sys_restart`, and
+  `sys_mason` are available via `<leader>p`.
 
 ### Adding picker entries
 
-Loaded feature modules can add individual or grouped actions to `<leader>p`:
+Loaded modules can add flattened actions to `<leader>p`:
 
 ```lua
 local mini = require("plugins.mini")
@@ -59,54 +68,49 @@ mini.flatten({
     command = "<cmd>echo 'Example command'<cr>",
   },
   list = { "quickfix", "location" },
-})
-mini.group({
-  history = {
-    "cmd",
-    "search",
-    custom = "<cmd>echo 'Example command'<cr>",
-  },
-}, { exclude = { "history", "registry" } })
+  lazygit = "<cmd>terminal lazygit<cr>",
+}, { exclude = { "list", "registry" } })
 ```
 
-This registers `example_action`, `list_quickfix`, `list_location`, and the
-`+history` group. Unnamed strings are scopes for the picker named by the
-table key; named strings are Ex commands (plain or `<cmd>...<cr>`), and
-named functions are callbacks. Named actions override scopes with the same
-name. Registry entries with matching names are overwritten. Either helper
-accepts an optional `exclude` list of exact registry names to hide from
-`<leader>p`; exclusions accumulate across calls and do not remove entries
-from `:Pick`. Include the `+` when excluding a group. Grouped actions are
-sorted by name and run after the picker closes. Register after
-`mini/workflow.lua` initializes MiniPick.
+This registers `example_action`, `list_quickfix`, `list_location`, and
+`lazygit`. Top-level commands and functions are registered under their own
+names. Unnamed strings are scopes for the picker named by the table key; named
+strings are Ex commands (plain or `<cmd>...<cr>`), and named functions are
+callbacks. Optional `exclude` hides exact registry names from `<leader>p`
+without removing them from `:Pick`.
 
 ## Git
 
-MiniGit provides `:Git`; MiniDiff provides hunk signs and actions. `[h` and
-`]h` move between hunks; `<leader>gs` stages and `<leader>gr` resets the
-current hunk. Buffer Git actions and the hunk overlay toggle are available
-as `git_*` entries in `<leader>p`.
+`mini.git` provides `:Git` and `show_at_cursor`; `mini.diff` provides hunk signs
+and operators (`gh` / `gH`, `[h` / `]h`). Git actions (`git_stage`,
+`git_stage_selection`, `git_unstage`, `git_reset`, `git_reset_selection`,
+`git_diff`, `git_diff_staged`, `git_blame`, `git_overlay`, `git_show_cursor`,
+`git_lazygit`) are available in `<leader>p` (in Visual mode, `*_selection` acts
+on the selected lines).
 
 ## Language support
 
-Mason installs configured language servers, including Lua, JavaScript,
-TypeScript, Go, HTML, Emmet and Python (`basedpyright`); `<leader>lm` opens
-Mason. Blink supplies LSP completion capabilities. Treesitter provides syntax
-highlighting for installed parsers.
+Mason installs configured language servers (Lua, JavaScript, TypeScript, Go,
+HTML, Emmet, Python `basedpyright`) and standalone formatters; open Mason via
+`<leader>p` (`sys_mason`). `mini.completion` supplies LSP completion
+capabilities with fuzzy matching. Treesitter provides syntax highlighting and
+folding for installed parsers.
 
-LSP mappings include `K` for hover, `gd` for definition, `gD` for declaration,
-`gr` for references, `<leader>rn` for rename, `<leader>ca` for code actions,
-`[d` / `]d` for diagnostics, and `gl` for line diagnostics.
+LSP mappings include Neovim's built-in `K` (hover) and `gr*` (`grn` rename,
+`gra` code action, `grr` references, `gri` implementation, `grt` type
+definition), plus `gd` (definition), `gD` (declaration), `gl` (line
+diagnostics), and `<C-k>` (Insert-mode signature help). Additional LSP actions
+live under `lsp_*` in `<leader>p`.
 
 ## Sessions
 
-MiniSessions saves a project-root-based session on exit. Use the `session_*`
-entries in `<leader>p` to load, select, delete, or restart sessions.
+`mini.sessions` saves a project-root-based session on exit when a normal file
+buffer is open. Use the `session_*` entries in `<leader>p` to load, select, or
+delete sessions.
 
 ## Formatting
 
-`<leader>cf` formats the current buffer or selection with Conform, falling
-back to LSP formatting. Configuration is in `lua/plugins/conform.lua`.
-Configured external formatters include Stylua, Prettier, markdownlint,
-goimports, gofmt, clang-format, beautysh, fish_indent, sql_formatter and
-yamlfmt.
+`<leader>f` formats the current buffer or selection with Conform, falling back
+to LSP formatting. Configuration is in `lua/plugins/conform.lua`. Configured
+external formatters include Stylua, Prettier, markdownlint, goimports, gofmt,
+clang-format, beautysh, fish_indent, sql_formatter and yamlfmt.

@@ -6,6 +6,18 @@ local MiniPick = require("mini.pick")
 local excluded = {}
 
 -- Picker action normalization
+local function resolve_action(name, action)
+	if type(action) == "string" then
+		local command = action:match("^<[cC][mM][dD]>(.-)<[cC][rR]>$") or action
+		assert(command:match("%S"), "Expected a non-empty command for action: " .. name)
+		return function()
+			return vim.cmd(command)
+		end
+	end
+	assert(type(action) == "function", "Expected a function or command string for action: " .. name)
+	return action
+end
+
 local function resolve_actions(prefix, actions)
 	assert(type(actions) == "table", "Expected a table of actions for: " .. prefix)
 	local resolved = {}
@@ -26,16 +38,7 @@ local function resolve_actions(prefix, actions)
 
 	for name, action in pairs(actions) do
 		if type(name) == "string" then
-			if type(action) == "string" then
-				local command = action:match("^<[cC][mM][dD]>(.-)<[cC][rR]>$") or action
-				assert(command:match("%S"), "Expected a non-empty command for action: " .. name)
-				resolved[name] = function()
-					return vim.cmd(command)
-				end
-			else
-				assert(type(action) == "function", "Expected a function or command string for action: " .. name)
-				resolved[name] = action
-			end
+			resolved[name] = resolve_action(name, action)
 		end
 	end
 	return resolved
@@ -46,7 +49,11 @@ local function resolve_batch(batch)
 	local resolved = {}
 	for prefix, actions in pairs(batch) do
 		assert(type(prefix) == "string" and prefix:match("%S"), "Expected a non-empty action prefix")
-		resolved[prefix] = resolve_actions(prefix, actions)
+		if type(actions) ~= "table" then
+			resolved[prefix] = resolve_action(prefix, actions)
+		else
+			resolved[prefix] = resolve_actions(prefix, actions)
+		end
 	end
 	return resolved
 end
@@ -69,62 +76,70 @@ local function resolve_exclusions(opts)
 	return names
 end
 
-local function exclude_names(names)
-	for _, name in ipairs(names) do
-		excluded[name] = true
-	end
-end
-
--- Flattened and grouped picker entries
+-- Flattened picker entries
 function M.flatten(batch, opts)
 	local resolved = resolve_batch(batch)
 	local exclusions = resolve_exclusions(opts)
 	local prefixes = vim.tbl_keys(resolved)
 	table.sort(prefixes)
 	for _, prefix in ipairs(prefixes) do
-		for name, action in pairs(resolved[prefix]) do
-			MiniPick.registry[prefix .. "_" .. name] = action
+		if type(resolved[prefix]) == "function" then
+			MiniPick.registry[prefix] = resolved[prefix]
+		else
+			for name, action in pairs(resolved[prefix]) do
+				MiniPick.registry[prefix .. "_" .. name] = action
+			end
 		end
 	end
-	exclude_names(exclusions)
-end
-
-function M.group(batch, opts)
-	local resolved = resolve_batch(batch)
-	local exclusions = resolve_exclusions(opts)
-	for prefix, actions in pairs(resolved) do
-		local items = vim.tbl_keys(actions)
-		table.sort(items)
-		MiniPick.registry["+" .. prefix] = function()
-			return MiniPick.start({
-				source = {
-					name = prefix,
-					items = items,
-					choose = function(item)
-						vim.schedule(actions[item])
-					end,
-				},
-			})
-		end
+	for _, name in ipairs(exclusions) do
+		excluded[name] = true
 	end
-	exclude_names(exclusions)
 end
 
--- Registry picker
+local modules = { "core", "ui", "workflow", "edit" }
+
+-- Modules and registry picker
 function M.setup()
+	for _, mod in ipairs(modules) do
+		require("plugins.mini." .. mod)
+	end
+
 	MiniPick.registry.registry = function()
+		local mode = vim.fn.mode()
+		if mode == "v" or mode == "V" or mode == "\22" then
+			local l1, l2 = vim.fn.line("v"), vim.fn.line(".")
+			M.selection = { line_start = math.min(l1, l2), line_end = math.max(l1, l2) }
+			vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+		else
+			M.selection = nil
+		end
+
 		local items = vim.tbl_filter(function(name)
 			return not excluded[name]
 		end, vim.tbl_keys(MiniPick.registry))
 		table.sort(items)
 
-		local source = { items = items, name = "Registry", choose = function() end }
+		local source = { items = items, name = "Command Palette", choose = function() end }
 		local chosen_picker_name = MiniPick.start({ source = source })
 		if chosen_picker_name == nil then
+			M.selection = nil
 			return
 		end
-		return MiniPick.registry[chosen_picker_name]()
+		local ok, result = pcall(MiniPick.registry[chosen_picker_name])
+		M.selection = nil
+		if not ok then
+			error(result)
+		end
+		return result
 	end
 end
+
+M.flatten({
+	sys = {
+		health = "<cmd>checkhealth<CR>",
+		restart = "<cmd>restart<CR>",
+		update = "<cmd>lua vim.pack.update()<CR>",
+	},
+})
 
 return M

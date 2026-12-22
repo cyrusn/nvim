@@ -24,6 +24,7 @@ require("conform").setup({
 		javascript = { "prettier" },
 		javascriptreact = { "prettier" },
 		typescript = { "prettier" },
+		typescriptreact = { "prettier" },
 		json = { "prettier" },
 		lua = { "stylua" },
 		markdown = { "markdownlint" },
@@ -33,10 +34,6 @@ require("conform").setup({
 		["_"] = { "trim_whitespace" },
 	},
 	formatters = {
-		fish_indent = {
-			command = "fish_indent",
-			args = { "$FILENAME" },
-		},
 		prettier = {
 			prepend_args = {
 				"--single-quote",

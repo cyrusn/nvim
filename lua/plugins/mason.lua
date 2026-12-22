@@ -5,8 +5,12 @@ vim.pack.add({
 	"https://github.com/neovim/nvim-lspconfig",
 })
 
--- require("plugins.blink_cmp")
--- local capabilities = require("blink.cmp").get_lsp_capabilities(nil, true)
+local ok_completion, mini_completion = pcall(require, "mini.completion")
+if ok_completion then
+	vim.lsp.config("*", {
+		capabilities = mini_completion.get_lsp_capabilities(),
+	})
+end
 
 local lsp_servers = {
 	lua_ls = {
@@ -22,26 +26,20 @@ local lsp_servers = {
 						"MiniPick",
 						"MiniSessions",
 						"MiniSnippets",
-						"Snacks",
 					},
 				},
 				workspace = {
 					checkThirdParty = false,
-					library = { vim.env.VIMRUNTIME },
+					library = {
+						vim.env.VIMRUNTIME,
+						vim.fn.stdpath("data") .. "/site/pack/core/opt/mini.nvim/lua",
+					},
 				},
 				codeLens = { enable = true },
 			},
 		},
 	},
-	eslint = {
-		javascript = {
-			settings = {
-				implicitProjectConfiguration = {
-					checkJs = true,
-				},
-			},
-		},
-	},
+	eslint = {},
 	emmet_ls = {
 		filetypes = {
 			"css",
@@ -69,12 +67,31 @@ local lsp_servers = {
 			provideFormatter = true,
 		},
 	},
-	ts_ls = {},
+	ts_ls = {
+		settings = {
+			javascript = {
+				implicitProjectConfiguration = {
+					checkJs = true,
+				},
+			},
+		},
+	},
 	gopls = {},
 	basedpyright = {},
 }
 
-vim.keymap.set("n", "<leader>lm", "<cmd>Mason<cr>", { desc = "Mason" })
+local set_keymap = function()
+	local ok, mini = pcall(require, "plugins.mini")
+	if ok then
+		mini.flatten({
+			sys = { mason = "<cmd>Mason<cr>" },
+		})
+	else
+		vim.keymap.set("n", "<leader>lm", "<cmd>Mason<cr>", { desc = "Mason" })
+	end
+end
+
+set_keymap()
 
 vim.api.nvim_create_autocmd("LspAttach", {
 	group = vim.api.nvim_create_augroup("cyrusn_lsp_keymaps", { clear = true }),
@@ -83,26 +100,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
 			vim.keymap.set(mode, lhs, rhs, { buffer = event.buf, desc = desc })
 		end
 
-		map("n", "K", vim.lsp.buf.hover, "Hover")
 		map("n", "gd", vim.lsp.buf.definition, "Definition")
 		map("n", "gD", vim.lsp.buf.declaration, "Declaration")
-		map("n", "gr", vim.lsp.buf.references, "References")
-		map("n", "[d", function()
-			vim.diagnostic.jump({
-				count = -1,
-				on_jump = function(_, bufnr)
-					vim.diagnostic.open_float(nil, { bufnr = bufnr, scope = "cursor", focus = false })
-				end,
-			})
-		end, "Previous Diagnostic")
-		map("n", "]d", function()
-			vim.diagnostic.jump({
-				count = 1,
-				on_jump = function(_, bufnr)
-					vim.diagnostic.open_float(nil, { bufnr = bufnr, scope = "cursor", focus = false })
-				end,
-			})
-		end, "Next Diagnostic")
 		map("n", "gl", vim.diagnostic.open_float, "Line Diagnostics")
 		map("i", "<C-k>", vim.lsp.buf.signature_help, "Signature Help")
 	end,
@@ -114,8 +113,18 @@ require("mason-lspconfig").setup({
 	automatic_enable = false,
 })
 
-local ensure_installed = vim.tbl_keys(lsp_servers)
-ensure_installed[#ensure_installed + 1] = "copilot"
+local lsp_server_names = vim.tbl_keys(lsp_servers)
+local formatters = {
+	"beautysh",
+	"clang-format",
+	"goimports",
+	"markdownlint",
+	"prettier",
+	"sql-formatter",
+	"stylua",
+	"yamlfmt",
+}
+local ensure_installed = vim.list_extend(vim.deepcopy(lsp_server_names), formatters)
 
 local enabled_servers = {}
 
@@ -127,7 +136,6 @@ local external_commands = {
 	ts_ls = "typescript-language-server",
 	gopls = "gopls",
 	basedpyright = "basedpyright-langserver",
-	copilot = "copilot",
 }
 
 local function is_server_available(server, server_config)
@@ -155,7 +163,7 @@ end
 
 local function enable_available_servers()
 	local unavailable = {}
-	for _, server in ipairs(ensure_installed) do
+	for _, server in ipairs(lsp_server_names) do
 		local server_config = vim.lsp.config[server]
 		if not enabled_servers[server] then
 			if is_server_available(server, server_config) then

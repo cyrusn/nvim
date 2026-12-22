@@ -11,21 +11,27 @@ vim.pack.add({ "https://github.com/nvim-treesitter/nvim-treesitter" })
 
 local parsers = {
 	"bash",
+	"c",
 	"comment",
 	"css",
+	"fish",
 	"gitcommit",
+	"go",
 	"html",
 	"javascript",
+	"json",
 	"lua",
 	"markdown",
 	"markdown_inline",
-	"go",
 	"python",
+	"sql",
 	"toml",
+	"tsx",
+	"typescript",
 	"vim",
 	"vimdoc",
+	"vue",
 	"yaml",
-	"json",
 }
 
 if vim.fn.executable("tree-sitter") == 1 then
@@ -41,7 +47,10 @@ end
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("treesitter_highlight", { clear = true }),
 	callback = function(ev)
-		local _, lang = ev.match, vim.treesitter.language.get_lang(ev.match)
-		pcall(vim.treesitter.start, ev.buf, lang)
+		local lang = vim.treesitter.language.get_lang(ev.match)
+		if pcall(vim.treesitter.start, ev.buf, lang) then
+			vim.wo[0][0].foldmethod = "expr"
+			vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+		end
 	end,
 })

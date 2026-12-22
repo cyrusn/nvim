@@ -1,0 +1,138 @@
+local mini = require("plugins.mini")
+
+-- mini.statusline
+local MiniStatusline = require("mini.statusline")
+MiniStatusline.setup()
+---@diagnostic disable-next-line: duplicate-set-field
+MiniStatusline.section_filename = function()
+	return vim.bo.buftype == "terminal" and "%t" or "%f%m%r"
+end
+
+-- mini.statuscolumn
+local MiniStatuscolumn = require("mini.statuscolumn")
+MiniStatuscolumn.setup({
+	content = MiniStatuscolumn.gen_content.main({
+		{ sep = "   " },
+	}),
+})
+
+-- mini.indentscope
+local MiniIndentscope = require("mini.indentscope")
+MiniIndentscope.setup({
+	symbol = "│",
+	draw = {
+		delay = 0,
+		animation = MiniIndentscope.gen_animation.none(),
+	},
+})
+
+local indentscope_group = vim.api.nvim_create_augroup("MiniIndentscopeDisable", { clear = true })
+vim.api.nvim_create_autocmd("FileType", {
+	group = indentscope_group,
+	pattern = { "checkhealth", "git", "help", "mason", "minifiles", "mininotify", "minipick", "qf" },
+	callback = function(ev)
+		vim.b[ev.buf].miniindentscope_disable = true
+	end,
+})
+vim.api.nvim_create_autocmd("TermOpen", {
+	group = indentscope_group,
+	callback = function(ev)
+		vim.b[ev.buf].miniindentscope_disable = true
+	end,
+})
+
+-- mini.hipatterns
+local MiniHipatterns = require("mini.hipatterns")
+local hi_words = require("mini.extra").gen_highlighter.words
+MiniHipatterns.setup({
+	highlighters = {
+		fixme = hi_words({ "FIXME" }, "MiniHipatternsFixme"),
+		hack = hi_words({ "HACK" }, "MiniHipatternsHack"),
+		todo = hi_words({ "TODO" }, "MiniHipatternsTodo"),
+		note = hi_words({ "NOTE" }, "MiniHipatternsNote"),
+		hex_color = MiniHipatterns.gen_highlighter.hex_color(),
+	},
+})
+
+-- mini.notify
+local MiniNotify = require("mini.notify")
+local MiniPick = require("mini.pick")
+
+local function clean_msg(msg)
+	return (msg:gsub("\n", " "))
+end
+
+local function format_notify_line(notif)
+	return string.format("[%s] %s", os.date("%H:%M", notif.ts_update), clean_msg(notif.msg))
+end
+
+MiniNotify.setup({
+	content = { format = format_notify_line },
+	window = { config = { border = "none" } },
+})
+
+mini.flatten({
+	notify = {
+		history = function()
+			local history = MiniNotify.get_all()
+			table.sort(history, function(a, b)
+				return a.ts_update > b.ts_update
+			end)
+
+			local items = vim.tbl_map(function(notif)
+				return { text = format_notify_line(notif), msg = clean_msg(notif.msg) }
+			end, history)
+
+			MiniPick.start({
+				source = {
+					name = "Notification history",
+					items = items,
+					choose = function(item)
+						vim.fn.setreg('"', item.msg)
+					end,
+				},
+			})
+		end,
+	},
+})
+
+-- mini.cmdline
+require("mini.cmdline").setup()
+
+-- mini.input
+require("mini.input").setup()
+
+-- mini.clue
+local MiniClue = require("mini.clue")
+MiniClue.setup({
+	triggers = {
+		{ mode = { "n", "x" }, keys = "<leader>" },
+		{ mode = { "n", "x" }, keys = [[\]] },
+		{ mode = "n", keys = "[" },
+		{ mode = "n", keys = "]" },
+		{ mode = "i", keys = "<C-x>" },
+		{ mode = { "n", "x" }, keys = "g" },
+		{ mode = { "n", "x" }, keys = "'" },
+		{ mode = { "n", "x" }, keys = "`" },
+		{ mode = { "n", "x" }, keys = '"' },
+		{ mode = { "i", "c" }, keys = "<C-r>" },
+		{ mode = "n", keys = "<C-w>" },
+		{ mode = { "n", "x" }, keys = "z" },
+	},
+	clues = {
+		MiniClue.gen_clues.square_brackets(),
+		MiniClue.gen_clues.builtin_completion(),
+		MiniClue.gen_clues.g(),
+		MiniClue.gen_clues.marks(),
+		MiniClue.gen_clues.registers(),
+		MiniClue.gen_clues.windows({
+			submode_move = true,
+			submode_navigate = true,
+			submode_resize = true,
+		}),
+		MiniClue.gen_clues.z(),
+	},
+	window = {
+		delay = 200,
+	},
+})
