@@ -119,7 +119,7 @@ function M.setup()
 		end, vim.tbl_keys(MiniPick.registry))
 		table.sort(items)
 
-		local source = { items = items, name = "Command Palette", choose = function() end }
+		local source = { items = items, name = "Palette", choose = function() end }
 		local chosen_picker_name = MiniPick.start({ source = source })
 		if chosen_picker_name == nil then
 			M.selection = nil
@@ -135,11 +135,9 @@ function M.setup()
 end
 
 M.flatten({
-	sys = {
-		health = "<cmd>checkhealth<CR>",
-		restart = "<cmd>restart<CR>",
-		update = "<cmd>lua vim.pack.update()<CR>",
-	},
+	health = "<cmd>checkhealth<CR>",
+	restart = "<cmd>restart<CR>",
+	update = "<cmd>lua vim.pack.update()<CR>",
 })
 
 return M

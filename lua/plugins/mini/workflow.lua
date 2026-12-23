@@ -11,8 +11,8 @@ MiniPick.setup({
 
 vim.keymap.set("n", "<leader>,", MiniPick.builtin.buffers, { desc = "Buffers" })
 vim.keymap.set("n", "<leader>/", MiniPick.builtin.grep_live, { desc = "Grep" })
-vim.keymap.set({ "n", "x" }, "<leader>p", "<cmd>Pick registry<cr>", { desc = "Command Palette" })
-vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Resume Picker" })
+vim.keymap.set({ "n", "x" }, "<leader>p", "<cmd>Pick registry<cr>", { desc = "Palette" })
+vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Resume Palette" })
 vim.keymap.set("n", "<leader><space>", MiniPick.builtin.files, { desc = "Find Files" })
 
 mini.flatten({
@@ -54,6 +54,100 @@ mini.flatten({
 
 -- mini.files
 local MiniFiles = require("mini.files")
+local show_dotfiles = true -- show dotfiles by default
+local show_gitignored = false -- hide gitignored entries by default
+local show_git = false
+
+-- cache: directory -> set of git-ignored direct child names
+local ignored_cache = {}
+
+local function get_ignored(dir)
+	if ignored_cache[dir] then
+		return ignored_cache[dir]
+	end
+
+	local set = {}
+	if not vim.fs.root(dir, ".git") then
+		ignored_cache[dir] = set
+		return set
+	end
+
+	local names = {}
+	for name in vim.fs.dir(dir) do
+		table.insert(names, name)
+	end
+
+	if #names > 0 then
+		local res = vim.system(
+			{ "git", "-C", dir, "check-ignore", "-z", "--stdin" },
+			{ stdin = table.concat(names, "\0") .. "\0" }
+		):wait()
+
+		if res.code == 0 and res.stdout then
+			for name in res.stdout:gmatch("[^%z]+") do
+				set[name] = true
+			end
+		end
+	end
+
+	ignored_cache[dir] = set
+	return set
+end
+
+local filter = function(fs_entry)
+	if not show_dotfiles and vim.startswith(fs_entry.name, ".") then
+		return false
+	end
+	if not show_git and fs_entry.name == ".git" then
+		return false
+	end
+	if not show_gitignored and get_ignored(vim.fs.dirname(fs_entry.path))[fs_entry.name] then
+		return false
+	end
+	return true
+end
+
+local function refresh()
+	MiniFiles.refresh({ content = { filter = filter } })
+end
+
+local toggle_dotfiles = function()
+	show_dotfiles = not show_dotfiles
+	refresh()
+end
+
+local toggle_gitignored = function()
+	show_gitignored = not show_gitignored
+	ignored_cache = {}
+	refresh()
+end
+
+local toggle_git = function()
+	show_git = not show_git
+	refresh()
+end
+
+local files_group = vim.api.nvim_create_augroup("MiniFilesFilter", { clear = true })
+
+vim.api.nvim_create_autocmd("User", {
+	group = files_group,
+	pattern = "MiniFilesBufferCreate",
+	callback = function(args)
+		local buf_id = args.data.buf_id
+		vim.keymap.set("n", "g.", toggle_dotfiles, { buffer = buf_id, desc = "Toggle dotfiles", nowait = true })
+		vim.keymap.set("n", "gi", toggle_gitignored, { buffer = buf_id, desc = "Toggle gitignored", nowait = true })
+		vim.keymap.set("n", "gI", toggle_git, { buffer = buf_id, desc = "Toggle .git", nowait = true })
+	end,
+})
+
+vim.api.nvim_create_autocmd("User", {
+	group = files_group,
+	pattern = "MiniFilesExplorerClose",
+	callback = function()
+		ignored_cache = {}
+	end,
+})
+
 MiniFiles.setup({
 	mappings = {
 		go_in = "L",
@@ -67,6 +161,7 @@ MiniFiles.setup({
 		width_nofocus = 15,
 		width_preview = 60,
 	},
+	content = { filter = filter },
 })
 
 vim.keymap.set("n", "<leader>e", function()

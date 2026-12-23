@@ -1,3 +1,5 @@
+local mini = require("plugins.mini")
+
 -- mini.basics
 require("mini.basics").setup({
 	options = {
@@ -34,3 +36,20 @@ local MiniIcons = require("mini.icons")
 MiniIcons.setup()
 MiniIcons.mock_nvim_web_devicons()
 MiniIcons.tweak_lsp_kind()
+
+-- mini.misc
+local MiniMisc = require("mini.misc")
+MiniMisc.setup()
+MiniMisc.setup_termbg_sync()
+MiniMisc.setup_restore_cursor()
+
+mini.flatten({
+	win = {
+		zoom = function()
+			MiniMisc.zoom()
+		end,
+		resize = function()
+			MiniMisc.resize_window()
+		end,
+	},
+})

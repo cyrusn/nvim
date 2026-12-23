@@ -1,20 +1,3 @@
-vim.api.nvim_create_autocmd("BufReadPost", {
-	group = vim.api.nvim_create_augroup("cyrusn_last_loc", { clear = true }),
-	callback = function(event)
-		local exclude = { "gitcommit" }
-		local buf = event.buf
-		if vim.tbl_contains(exclude, vim.bo[buf].filetype) or vim.b[buf].cyrusn_last_loc then
-			return
-		end
-		vim.b[buf].cyrusn_last_loc = true
-		local mark = vim.api.nvim_buf_get_mark(buf, '"')
-		local lcount = vim.api.nvim_buf_line_count(buf)
-		if mark[1] > 0 and mark[1] <= lcount then
-			pcall(vim.api.nvim_win_set_cursor, 0, mark)
-		end
-	end,
-})
-
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("cyrusn_prose_settings", { clear = true }),
 	pattern = { "gitcommit", "markdown", "text" },
@@ -64,5 +47,25 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 		end
 		local file = vim.uv.fs_realpath(ev.match) or ev.match
 		vim.fn.mkdir(vim.fn.fnamemodify(file, ":p:h"), "p")
+	end,
+})
+
+vim.api.nvim_create_autocmd("VimEnter", {
+	once = true,
+	callback = function()
+		if vim.fn.argc() > 0 then
+			vim.cmd("silent! %argdelete")
+		end
+
+		vim.schedule(function()
+			for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+				if vim.api.nvim_buf_is_valid(buf) then
+					local name = vim.api.nvim_buf_get_name(buf)
+					if name ~= "" and vim.fn.isdirectory(name) == 1 then
+						vim.api.nvim_buf_delete(buf, { force = true })
+					end
+				end
+			end
+		end)
 	end,
 })

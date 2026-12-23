@@ -1,5 +1,8 @@
 local mini = require("plugins.mini")
 
+-- mini.tabline
+require("mini.tabline").setup()
+
 -- mini.statusline
 local MiniStatusline = require("mini.statusline")
 local content = function()
@@ -24,6 +27,13 @@ local content = function()
 		{ hl = mode_hl, strings = { search, location } },
 	})
 end
+
+MiniStatusline.setup({
+	content = {
+		active = content,
+		inactive = nil,
+	},
+})
 
 -- mini.statuscolumn
 local MiniStatuscolumn = require("mini.statuscolumn")
@@ -129,6 +139,7 @@ MiniClue.setup({
 		{ mode = "n", keys = "]" },
 		{ mode = "i", keys = "<C-x>" },
 		{ mode = { "n", "x" }, keys = "g" },
+		{ mode = { "n", "x" }, keys = "s" },
 		{ mode = { "n", "x" }, keys = "'" },
 		{ mode = { "n", "x" }, keys = "`" },
 		{ mode = { "n", "x" }, keys = '"' },
@@ -139,6 +150,11 @@ MiniClue.setup({
 	clues = {
 		MiniClue.gen_clues.square_brackets(),
 		MiniClue.gen_clues.builtin_completion(),
+		{
+			{ mode = { "n", "x" }, keys = "gr", desc = "+LSP" },
+			{ mode = { "n", "x" }, keys = "g'", desc = "+Jump to mark (line)" },
+			{ mode = { "n", "x" }, keys = "g`", desc = "+Jump to mark (exact)" },
+		},
 		MiniClue.gen_clues.g(),
 		MiniClue.gen_clues.marks(),
 		MiniClue.gen_clues.registers(),

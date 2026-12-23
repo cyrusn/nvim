@@ -25,6 +25,7 @@ vim.opt.listchars = {
 	leadmultispace = "│·",
 }
 
+vim.opt.winbar = "%<%f %h%m%r"
 vim.opt.statusline = "%<%f %h%m%r %= %y [%{&fenc==''?&enc:&fenc}] [Loc:%l,%c] [%P | %L]"
 
 -- Diagnostics
