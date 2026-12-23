@@ -2,10 +2,27 @@ local mini = require("plugins.mini")
 
 -- mini.statusline
 local MiniStatusline = require("mini.statusline")
-MiniStatusline.setup()
----@diagnostic disable-next-line: duplicate-set-field
-MiniStatusline.section_filename = function()
-	return vim.bo.buftype == "terminal" and "%t" or "%f%m%r"
+local content = function()
+	local mode, mode_hl = MiniStatusline.section_mode({ trunc_width = 120 })
+	local git = MiniStatusline.section_git({ trunc_width = 40 })
+	local diff = MiniStatusline.section_diff({ trunc_width = 75 })
+	local diagnostics = MiniStatusline.section_diagnostics({ trunc_width = 75 })
+	local lsp = MiniStatusline.section_lsp({ trunc_width = 75 })
+	local filename = vim.bo.buftype == "terminal" and "%t" or "%f %h%m%r"
+	local fileinfo = "%{&fenc==''?&enc:&fenc}"
+	local location = "%l,%c %P [%L]"
+	local search = MiniStatusline.section_searchcount({ trunc_width = 75 })
+
+	return MiniStatusline.combine_groups({
+
+		{ hl = mode_hl, strings = { mode } },
+		"%<", -- Mark general truncate point
+		{ hl = "MiniStatuslineDevinfo", strings = { git, diff, diagnostics } },
+		{ hl = "MiniStatuslineFilename", strings = { filename, lsp } },
+		"%=", -- End left alignment
+		{ hl = "MiniStatuslineFileinfo", strings = { fileinfo } },
+		{ hl = mode_hl, strings = { search, location } },
+	})
 end
 
 -- mini.statuscolumn
