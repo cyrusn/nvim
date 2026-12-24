@@ -14,6 +14,10 @@ Plugins and lockfile revisions are managed via Neovim's built-in `vim.pack`
 (`nvim-pack-lock.json`). Language servers and formatters are installed
 automatically via Mason on first launch.
 
+`nvim-treesitter` is used only to install and update the configured language
+parsers; Neovim's built-in Treesitter APIs handle highlighting and folding.
+The `tree-sitter` CLI is required for parser installation.
+
 ## Layout
 
 - `init.lua` — leader keys and auto-loader for `lua/config/` and `lua/plugins/`

@@ -9,6 +9,7 @@ vim.keymap.set({ "n", "v" }, "<leader>f", function()
 end, { desc = "Format" })
 
 vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
+vim.lsp.buf.format = require("conform").format
 
 require("conform").setup({
 	default_format_opts = {

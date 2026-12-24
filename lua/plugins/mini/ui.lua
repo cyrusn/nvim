@@ -5,24 +5,28 @@ require("mini.tabline").setup()
 
 -- mini.statusline
 local MiniStatusline = require("mini.statusline")
-local content = function()
+
+local active_content = function()
+	local git_summary = vim.b.minigit_summary
+
 	local mode, mode_hl = MiniStatusline.section_mode({ trunc_width = 120 })
-	local git = MiniStatusline.section_git({ trunc_width = 40 })
 	local diff = MiniStatusline.section_diff({ trunc_width = 75 })
 	local diagnostics = MiniStatusline.section_diagnostics({ trunc_width = 75 })
+	local git = (git_summary and git_summary.head_name) and (" " .. git_summary.head_name) or ""
 	local lsp = MiniStatusline.section_lsp({ trunc_width = 75 })
 	local filename = vim.bo.buftype == "terminal" and "%t" or "%f %h%m%r"
-	local fileinfo = "%{&fenc==''?&enc:&fenc}"
-	local location = "%l,%c %P [%L]"
+	local fileinfo = "%Y %{toupper(&fenc==''?&enc:&fenc)}"
+	local location = "%l/%3L (%p%%) Col:%2c"
 	local search = MiniStatusline.section_searchcount({ trunc_width = 75 })
 
 	return MiniStatusline.combine_groups({
 
 		{ hl = mode_hl, strings = { mode } },
+		{ hl = "MiniStatuslineDevinfo", strings = { git } },
 		"%<", -- Mark general truncate point
-		{ hl = "MiniStatuslineDevinfo", strings = { git, diff, diagnostics } },
-		{ hl = "MiniStatuslineFilename", strings = { filename, lsp } },
+		{ hl = "MiniStatuslineFilename", strings = { filename } },
 		"%=", -- End left alignment
+		{ hl = "MiniStatuslineFilename", strings = { diff, diagnostics, lsp } },
 		{ hl = "MiniStatuslineFileinfo", strings = { fileinfo } },
 		{ hl = mode_hl, strings = { search, location } },
 	})
@@ -30,9 +34,10 @@ end
 
 MiniStatusline.setup({
 	content = {
-		active = content,
+		active = active_content,
 		inactive = nil,
 	},
+	use_icons = true,
 })
 
 -- mini.statuscolumn

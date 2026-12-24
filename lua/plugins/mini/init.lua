@@ -135,9 +135,10 @@ function M.setup()
 end
 
 M.flatten({
-	health = "<cmd>checkhealth<CR>",
-	restart = "<cmd>restart<CR>",
-	update = "<cmd>lua vim.pack.update()<CR>",
+	health = "<cmd>checkhealth<cr>",
+	restart = "<cmd>restart<cr>",
+	update = "<cmd>lua vim.pack.update()<cr>",
+	format = "<cmd>lua vim.lsp.buf.format({ async = true })<cr>",
 })
 
 return M

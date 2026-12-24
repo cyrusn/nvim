@@ -1,5 +1,7 @@
-lazy-lock.jso:
+lazy-lock.json
+nvim-pack-lock.json
 unused/
 .DS_Store
 spell/
-.github
+.github/
+*.log
