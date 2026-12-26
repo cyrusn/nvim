@@ -69,3 +69,29 @@ vim.api.nvim_create_autocmd("VimEnter", {
 		end)
 	end,
 })
+
+vim.api.nvim_create_autocmd("TermClose", {
+	group = vim.api.nvim_create_augroup("AutoCloseTerminal", { clear = true }),
+	callback = function(args)
+		if vim.v.event.status == 0 then
+			vim.schedule(function()
+				if vim.api.nvim_buf_is_valid(args.buf) then
+					vim.api.nvim_buf_delete(args.buf, { force = true })
+				end
+			end)
+		end
+	end,
+})
+
+vim.api.nvim_create_autocmd("TermClose", {
+  group = vim.api.nvim_create_augroup("AutoCloseTerminal", { clear = true }),
+  callback = function(args)
+    if vim.v.event.status == 0 then
+      vim.schedule(function()
+        if vim.api.nvim_buf_is_valid(args.buf) then
+          vim.api.nvim_buf_delete(args.buf, { force = true })
+        end
+      end)
+    end
+  end,
+})
