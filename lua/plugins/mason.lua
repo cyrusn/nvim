@@ -39,7 +39,11 @@ local lsp_servers = {
 			},
 		},
 	},
-	eslint = {},
+	eslint = {
+		settings = {
+			nodePath = "/opt/homebrew/lib/node_modules",
+		},
+	},
 	emmet_ls = {
 		filetypes = {
 			"css",

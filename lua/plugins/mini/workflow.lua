@@ -11,7 +11,7 @@ MiniPick.setup({
 
 vim.keymap.set("n", "<leader>,", MiniPick.builtin.buffers, { desc = "Buffers" })
 vim.keymap.set("n", "<leader>/", MiniPick.builtin.grep_live, { desc = "Grep" })
-vim.keymap.set({ "n", "x" }, "<leader>p", "<cmd>Pick registry<cr>", { desc = "Palette" })
+vim.keymap.set({ "n", "x" }, "<leader>p", "<cmd>Pick registry<cr>", { desc = "Command Palette" })
 vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Resume Palette" })
 vim.keymap.set("n", "<leader><space>", MiniPick.builtin.files, { desc = "Find Files" })
 
@@ -164,13 +164,55 @@ MiniFiles.setup({
 	content = { filter = filter },
 })
 
-vim.keymap.set("n", "<leader>e", function()
+local function minifiles_toggle(mode)
 	if MiniFiles.close() ~= nil then
 		return
 	end
-	local path = vim.api.nvim_buf_get_name(0)
-	MiniFiles.open(path ~= "" and vim.uv.fs_stat(path) and path or nil)
-end, { desc = "Explorer" })
+
+	if mode == "cwd" then
+		MiniFiles.open(vim.fn.getcwd(), false)
+		return
+	end
+
+	if mode ~= "current" then
+		local latest = MiniFiles.get_latest_path()
+		if latest then
+			MiniFiles.open(latest, true)
+			return
+		end
+	end
+
+	local buf_name = vim.api.nvim_buf_get_name(0)
+	local path = vim.fn.filereadable(buf_name) == 1 and buf_name or vim.fn.getcwd()
+	MiniFiles.open(path, false)
+	MiniFiles.reveal_cwd()
+end
+
+local minifiles_picker = function()
+	local items = { "latest", "current", "cwd" }
+	MiniPick.start({
+		source = {
+			name = "MiniFiles Mode",
+			items = items,
+			choose = function(item)
+				if not item then
+					return
+				end
+				vim.schedule(function()
+					minifiles_toggle(item)
+				end)
+			end,
+		},
+	})
+end
+
+mini.flatten({
+	files = {
+		mode = minifiles_picker,
+	},
+})
+
+vim.keymap.set("n", "<leader>e", minifiles_toggle, { desc = "Explorer" })
 
 -- mini.bufremove
 local MiniBufremove = require("mini.bufremove")

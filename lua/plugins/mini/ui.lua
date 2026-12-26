@@ -120,7 +120,7 @@ mini.flatten({
 					name = "Notification history",
 					items = items,
 					choose = function(item)
-						vim.fn.setreg('"', item.msg)
+						vim.fn.setreg('+', item.msg)
 					end,
 				},
 			})
