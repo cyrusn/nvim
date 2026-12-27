@@ -1,7 +1,6 @@
-local mini = require("plugins.mini")
-local palette = mini.palette
-local cmd = mini.cmd
-local prompt = mini.prompt
+local palette = require("util.palette")
+local cmd = palette.cmd
+local prompt = palette.prompt
 
 vim.pack.add({
 	"https://github.com/mason-org/mason.nvim",
@@ -12,7 +11,7 @@ vim.pack.add({
 require("mason").setup()
 require("mason-lspconfig").setup()
 
-palette({
+palette.add({
 	mason = {
 		open = cmd("Mason"),
 		update = cmd("MasonUpdate"),

@@ -1,5 +1,4 @@
-local mini = require("plugins.mini")
-local palette = mini.palette
+local palette = require("util.palette")
 
 -- mini.tabline
 require("mini.tabline").setup()
@@ -125,7 +124,7 @@ local notify_history = function()
 	})
 end
 
-palette({
+palette.add({
 	notify = {
 		history = notify_history,
 	},

@@ -1,7 +1,6 @@
-local mini = require("plugins.mini")
-local palette = mini.palette
-local cmd = mini.cmd
-local func = mini.func
+local palette = require("util.palette")
+local cmd = palette.cmd
+local func = palette.func
 
 -- mini.pick
 local MiniPick = require("mini.pick")
@@ -22,7 +21,7 @@ local function grep_word(local_opts)
 	return MiniPick.builtin.grep(vim.tbl_extend("force", { pattern = vim.fn.expand("<cword>") }, local_opts or {}))
 end
 
-palette({
+palette.add({
 	grep = {
 		word = grep_word,
 	},
@@ -30,7 +29,7 @@ palette({
 
 -- mini.extra (pickers, LSP & diagnostics)
 require("mini.extra").setup()
-palette({
+palette.add({
 	history = {
 		cmd = cmd('Pick history scope="cmd"'),
 		search = cmd('Pick history scope="search"'),
@@ -219,7 +218,7 @@ local minifiles_picker = function()
 	})
 end
 
-palette({
+palette.add({
 	files = {
 		mode = minifiles_picker,
 	},
@@ -240,7 +239,7 @@ local function delete_other_buffers()
 	end
 end
 
-palette({
+palette.add({
 	buf = {
 		delete = func(MiniBufremove.delete, 0, false),
 		delete_others = delete_other_buffers,
@@ -269,7 +268,7 @@ MiniDiff.setup({
 
 local function diff_hunks_selection(action)
 	return function()
-		local range = mini.selection
+		local range = palette.selection
 		if not range then
 			local line = vim.fn.line(".")
 			range = { line_start = line, line_end = line }
@@ -278,7 +277,7 @@ local function diff_hunks_selection(action)
 	end
 end
 
-palette({
+palette.add({
 	git = {
 		stage = cmd("Git add %"),
 		stage_selection = diff_hunks_selection("apply"),
@@ -350,7 +349,7 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
 	end,
 })
 
-palette({
+palette.add({
 	session = {
 		load = load_project_session,
 		select = MiniSessions.select,
@@ -381,7 +380,7 @@ local function clear_labels()
 	end
 end
 
-palette({
+palette.add({
 	visit = {
 		add = func(MiniVisits.add_label, "core"),
 		remove = func(MiniVisits.remove_label, "core"),

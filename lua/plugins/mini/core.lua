@@ -1,5 +1,4 @@
-local mini = require("plugins.mini")
-local palette = mini.palette
+local palette = require("util.palette")
 
 -- mini.basics
 require("mini.basics").setup({
@@ -44,7 +43,7 @@ MiniMisc.setup()
 MiniMisc.setup_termbg_sync()
 MiniMisc.setup_restore_cursor()
 
-palette({
+palette.add({
 	win = {
 		zoom = MiniMisc.zoom,
 		resize = MiniMisc.resize_window,

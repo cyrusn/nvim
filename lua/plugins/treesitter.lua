@@ -1,7 +1,6 @@
-local mini = require("plugins.mini")
-local palette = mini.palette
-local prompt = mini.prompt
-local cmd = mini.cmd
+local palette = require("util.palette")
+local prompt = palette.prompt
+local cmd = palette.cmd
 
 vim.api.nvim_create_autocmd("PackChanged", {
 	callback = function(ev)
@@ -17,7 +16,7 @@ vim.api.nvim_create_autocmd("PackChanged", {
 
 vim.pack.add({ "https://github.com/nvim-treesitter/nvim-treesitter" })
 
-palette({
+palette.add({
 	ts = {
 		install = prompt("TSInstall"),
 		uninstall = prompt("TSUninstall"),
