@@ -11,12 +11,16 @@ nvim
 ```
 
 Plugins and lockfile revisions are managed via Neovim's built-in `vim.pack`
-(`nvim-pack-lock.json`). Language servers and formatters are installed
-automatically via Mason on first launch.
+(`nvim-pack-lock.json`). Nothing is auto-installed on startup: install and
+update language servers and formatters on demand via `:Mason` (`U` to update
+all). Any language server installed via Mason is automatically enabled by
+`mason-lspconfig` using `nvim-lspconfig` recipes and Neovim's built-in LSP
+defaults.
 
-`nvim-treesitter` is used only to install and update the configured language
-parsers; Neovim's built-in Treesitter APIs handle highlighting and folding.
-The `tree-sitter` CLI is required for parser installation.
+Neovim's built-in Treesitter runtime handles bundled parsers (`c`, `diff`,
+`lua`, `markdown`, `vim`, `vimdoc`), highlighting, and folding out of the box.
+`nvim-treesitter` is available for installing additional parsers on demand with
+`:TSInstall <lang>` (requires the `tree-sitter` CLI).
 
 ## Layout
 
