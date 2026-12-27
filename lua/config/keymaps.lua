@@ -13,18 +13,17 @@ local toggle_quickfix = function()
 		local qflist = vim.fn.getqflist()
 		if #qflist > 0 then
 			vim.cmd("copen")
-		else
-			vim.notify("Quickfix list is empty", vim.log.levels.INFO)
 		end
 	end
 end
 
 local jump_quickfix = function(direction, fallback_cmd)
 	return function()
-		if _G.MiniBracketed then
+		local ok, MiniBracketed = pcall(require, "mini.bracketed")
+		if ok then
 			MiniBracketed.quickfix(direction)
 		else
-			pcall(vim.cmd, fallback_cmd)
+			vim.cmd(fallback_cmd)
 		end
 	end
 end
