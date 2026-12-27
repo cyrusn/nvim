@@ -1,4 +1,5 @@
 local mini = require("plugins.mini")
+local palette = mini.palette
 
 -- mini.tabline
 require("mini.tabline").setup()
@@ -15,7 +16,7 @@ local active_content = function()
 	local git = (git_summary and git_summary.head_name) and (" " .. git_summary.head_name) or ""
 	local lsp = MiniStatusline.section_lsp({ trunc_width = 75 })
 	local filename = vim.bo.buftype == "terminal" and "%t" or "%f %h%m%r"
-	local fileinfo = "%Y %{toupper(&fenc==''?&enc:&fenc)}"
+	local fileinfo = "%y %{toupper(&fenc==''?&enc:&fenc)}"
 	local location = "%l/%3L (%p%%) Col:%2c"
 	local search = MiniStatusline.section_searchcount({ trunc_width = 75 })
 
@@ -103,28 +104,30 @@ MiniNotify.setup({
 	window = { config = { border = "none" } },
 })
 
-mini.flatten({
+local notify_history = function()
+	local history = MiniNotify.get_all()
+	table.sort(history, function(a, b)
+		return a.ts_update > b.ts_update
+	end)
+
+	local items = vim.tbl_map(function(notif)
+		return { text = format_notify_line(notif), msg = clean_msg(notif.msg) }
+	end, history)
+
+	MiniPick.start({
+		source = {
+			name = "Notification history",
+			items = items,
+			choose = function(item)
+				vim.fn.setreg("+", item.msg)
+			end,
+		},
+	})
+end
+
+palette({
 	notify = {
-		history = function()
-			local history = MiniNotify.get_all()
-			table.sort(history, function(a, b)
-				return a.ts_update > b.ts_update
-			end)
-
-			local items = vim.tbl_map(function(notif)
-				return { text = format_notify_line(notif), msg = clean_msg(notif.msg) }
-			end, history)
-
-			MiniPick.start({
-				source = {
-					name = "Notification history",
-					items = items,
-					choose = function(item)
-						vim.fn.setreg('+', item.msg)
-					end,
-				},
-			})
-		end,
+		history = notify_history,
 	},
 })
 

@@ -40,12 +40,14 @@ MiniSnippets.setup({
 MiniSnippets.start_lsp_server({ match = false })
 
 -- mini.completion
-require("mini.completion").setup({
+local MiniCompletion = require("mini.completion")
+MiniCompletion.setup({
 	window = {
 		info = { border = "rounded" },
 		signature = { border = "rounded" },
 	},
 })
+vim.lsp.config("*", { capabilities = MiniCompletion.get_lsp_capabilities() })
 
 -- mini.keymap
 local map_multistep = require("mini.keymap").map_multistep

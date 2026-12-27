@@ -1,4 +1,7 @@
 local mini = require("plugins.mini")
+local palette = mini.palette
+local cmd = mini.cmd
+local func = mini.func
 
 -- mini.pick
 local MiniPick = require("mini.pick")
@@ -15,38 +18,48 @@ vim.keymap.set({ "n", "x" }, "<leader>p", "<cmd>Pick registry<cr>", { desc = "Co
 vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Resume Palette" })
 vim.keymap.set("n", "<leader><space>", MiniPick.builtin.files, { desc = "Find Files" })
 
-mini.flatten({
+local function grep_word(local_opts)
+	return MiniPick.builtin.grep(vim.tbl_extend("force", { pattern = vim.fn.expand("<cword>") }, local_opts or {}))
+end
+
+palette({
 	grep = {
-		word = function(local_opts)
-			return MiniPick.builtin.grep(
-				vim.tbl_extend("force", { pattern = vim.fn.expand("<cword>") }, local_opts or {})
-			)
-		end,
+		word = grep_word,
 	},
 })
 
 -- mini.extra (pickers, LSP & diagnostics)
 require("mini.extra").setup()
-mini.flatten({
-	history = { "cmd", "search" },
-	list = { "quickfix", "location", "jump", "change" },
-	buf_lines = { "current" },
+palette({
+	history = {
+		cmd = cmd('Pick history scope="cmd"'),
+		search = cmd('Pick history scope="search"'),
+	},
+	list = {
+		quickfix = cmd('Pick list scope="quickfix"'),
+		location = cmd('Pick list scope="location"'),
+		jump = cmd('Pick list scope="jump"'),
+		change = cmd('Pick list scope="change"'),
+	},
+	buf_lines = {
+		current = cmd('Pick buf_lines scope="current"'),
+	},
 	lsp = {
-		"declaration",
-		"definition",
-		"document_symbol",
-		"implementation",
-		"references",
-		"type_definition",
-		"workspace_symbol",
-		"workspace_symbol_live",
+		declaration = cmd('Pick lsp scope="declaration"'),
+		definition = cmd('Pick lsp scope="definition"'),
+		document_symbol = cmd('Pick lsp scope="document_symbol"'),
+		implementation = cmd('Pick lsp scope="implementation"'),
+		references = cmd('Pick lsp scope="references"'),
+		type_definition = cmd('Pick lsp scope="type_definition"'),
+		workspace_symbol = cmd('Pick lsp scope="workspace_symbol"'),
+		workspace_symbol_live = cmd('Pick lsp scope="workspace_symbol_live"'),
 		code_action = vim.lsp.buf.code_action,
 		rename = vim.lsp.buf.rename,
 		incoming_calls = vim.lsp.buf.incoming_calls,
 		outgoing_calls = vim.lsp.buf.outgoing_calls,
 	},
 	diagnostic = {
-		"current",
+		current = cmd('Pick diagnostic scope="current"'),
 		float = vim.diagnostic.open_float,
 		quickfix = vim.diagnostic.setqflist,
 	},
@@ -206,7 +219,7 @@ local minifiles_picker = function()
 	})
 end
 
-mini.flatten({
+palette({
 	files = {
 		mode = minifiles_picker,
 	},
@@ -227,13 +240,9 @@ local function delete_other_buffers()
 	end
 end
 
-mini.flatten({
+palette({
 	buf = {
-		write = "<cmd>w<cr>",
-		write_all = "<cmd>wa<cr>",
-		delete = function()
-			MiniBufremove.delete(0, false)
-		end,
+		delete = func(MiniBufremove.delete, 0, false),
 		delete_others = delete_other_buffers,
 	},
 })
@@ -269,19 +278,18 @@ local function diff_hunks_selection(action)
 	end
 end
 
-mini.flatten({
+palette({
 	git = {
-		stage = "<cmd>Git add %<cr>",
+		stage = cmd("Git add %"),
 		stage_selection = diff_hunks_selection("apply"),
-		unstage = "<cmd>Git restore --staged -- %<cr>",
-		reset = "<cmd>Git restore --worktree -- %<cr>",
+		unstage = cmd("Git restore --staged -- %"),
+		reset = cmd("Git restore --worktree -- %"),
 		reset_selection = diff_hunks_selection("reset"),
 		overlay = MiniDiff.toggle_overlay,
-		diff = "<cmd>Git diff -- %<cr>",
-		diff_staged = "<cmd>Git diff --cached -- %<cr>",
-		blame = "<cmd>vertical Git blame -- %<cr>",
+		diff = cmd("Git diff -- %"),
+		diff_staged = cmd("Git diff --cached -- %"),
+		blame = cmd("vertical Git blame -- %"),
 		show_cursor = MiniGit.show_at_cursor,
-		lazygit = "<cmd>terminal lazygit<cr>",
 	},
 })
 
@@ -342,13 +350,11 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
 	end,
 })
 
-mini.flatten({
+palette({
 	session = {
 		load = load_project_session,
 		select = MiniSessions.select,
-		delete = function()
-			MiniSessions.select("delete")
-		end,
+		delete = func(MiniSessions.select, "delete"),
 	},
 })
 
@@ -375,17 +381,11 @@ local function clear_labels()
 	end
 end
 
-mini.flatten({
+palette({
 	visit = {
-		add = function()
-			MiniVisits.add_label("core")
-		end,
-		remove = function()
-			MiniVisits.remove_label("core")
-		end,
-		select = function()
-			MiniVisits.select_path(nil, { filter = "core" })
-		end,
+		add = func(MiniVisits.add_label, "core"),
+		remove = func(MiniVisits.remove_label, "core"),
+		select = func(MiniVisits.select_path, nil, { filter = "core" }),
 		clear = clear_labels,
 	},
 })

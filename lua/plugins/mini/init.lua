@@ -5,93 +5,56 @@ local M = {}
 local MiniPick = require("mini.pick")
 local excluded = {}
 
--- Picker action normalization
-local function resolve_action(name, action)
-	if type(action) == "string" then
-		local command = action:match("^<[cC][mM][dD]>(.-)<[cC][rR]>$") or action
-		assert(command:match("%S"), "Expected a non-empty command for action: " .. name)
-		return function()
-			return vim.cmd(command)
-		end
+-- Action wrappers (all return a function)
+function M.cmd(command)
+	assert(type(command) == "string" and command:match("%S"), "Expected a non-empty command")
+	return function()
+		return vim.cmd(command)
 	end
-	assert(type(action) == "function", "Expected a function or command string for action: " .. name)
-	return action
 end
 
-local function resolve_actions(prefix, actions)
-	assert(type(actions) == "table", "Expected a table of actions for: " .. prefix)
-	local resolved = {}
+function M.prompt(command)
+	assert(type(command) == "string" and command:match("%S"), "Expected a non-empty command")
+	return function()
+		vim.schedule(function()
+			vim.api.nvim_feedkeys(":" .. command .. " ", "n", false)
+		end)
+	end
+end
 
-	for key, scope in pairs(actions) do
-		if type(key) == "number" then
-			assert(key > 0 and key == math.floor(key), "Expected a positive integer scope index for: " .. prefix)
-			assert(type(scope) == "string" and scope:match("%S"), "Expected a non-empty scope for: " .. prefix)
-			assert(not prefix:match("%s"), "Picker name must not contain whitespace: " .. prefix)
-			local command = string.format("Pick %s scope=%q", prefix, scope)
-			resolved[scope] = function()
-				return vim.cmd(command)
-			end
+function M.func(fn, ...)
+	assert(type(fn) == "function", "Expected a function")
+	local n_args, args = select("#", ...), { ... }
+	return function(...)
+		local n_extra = select("#", ...)
+		if n_extra == 0 then
+			return fn(unpack(args, 1, n_args))
+		end
+		local call_args = {}
+		for i = 1, n_args do
+			call_args[i] = args[i]
+		end
+		for i = 1, n_extra do
+			call_args[n_args + i] = select(i, ...)
+		end
+		return fn(unpack(call_args, 1, n_args + n_extra))
+	end
+end
+
+-- Register actions into the Command Palette (MiniPick.registry)
+function M.palette(actions, opts)
+	for prefix, action in pairs(actions) do
+		if type(action) == "function" then
+			MiniPick.registry[prefix] = action
 		else
-			assert(type(key) == "string" and key:match("%S"), "Expected a non-empty action name for: " .. prefix)
-		end
-	end
-
-	for name, action in pairs(actions) do
-		if type(name) == "string" then
-			resolved[name] = resolve_action(name, action)
-		end
-	end
-	return resolved
-end
-
-local function resolve_batch(batch)
-	assert(type(batch) == "table", "Expected a table of picker actions")
-	local resolved = {}
-	for prefix, actions in pairs(batch) do
-		assert(type(prefix) == "string" and prefix:match("%S"), "Expected a non-empty action prefix")
-		if type(actions) ~= "table" then
-			resolved[prefix] = resolve_action(prefix, actions)
-		else
-			resolved[prefix] = resolve_actions(prefix, actions)
-		end
-	end
-	return resolved
-end
-
-local function resolve_exclusions(opts)
-	assert(opts == nil or type(opts) == "table", "Expected an options table")
-	local names = {}
-	if opts ~= nil then
-		for key in pairs(opts) do
-			assert(key == "exclude", "Unknown option: " .. tostring(key))
-		end
-		if opts.exclude ~= nil then
-			names = opts.exclude
-		end
-	end
-	assert(type(names) == "table" and vim.islist(names), "Expected exclude to be a list of registry names")
-	for _, name in ipairs(names) do
-		assert(type(name) == "string" and name:match("%S"), "Expected a non-empty registry name in exclude")
-	end
-	return names
-end
-
--- Flattened picker entries
-function M.flatten(batch, opts)
-	local resolved = resolve_batch(batch)
-	local exclusions = resolve_exclusions(opts)
-	local prefixes = vim.tbl_keys(resolved)
-	table.sort(prefixes)
-	for _, prefix in ipairs(prefixes) do
-		if type(resolved[prefix]) == "function" then
-			MiniPick.registry[prefix] = resolved[prefix]
-		else
-			for name, action in pairs(resolved[prefix]) do
-				MiniPick.registry[prefix .. "_" .. name] = action
+			assert(type(action) == "table", "Expected function or table for: " .. prefix)
+			for name, fn in pairs(action) do
+				assert(type(fn) == "function", "Expected function for: " .. prefix .. "_" .. name)
+				MiniPick.registry[prefix .. "_" .. name] = fn
 			end
 		end
 	end
-	for _, name in ipairs(exclusions) do
+	for _, name in ipairs(opts and opts.exclude or {}) do
 		excluded[name] = true
 	end
 end
@@ -134,11 +97,18 @@ function M.setup()
 	end
 end
 
-M.flatten({
-	health = "<cmd>checkhealth<cr>",
-	restart = "<cmd>restart<cr>",
-	update = "<cmd>lua vim.pack.update()<cr>",
-	format = "<cmd>lua vim.lsp.buf.format({ async = true })<cr>",
+M.palette({
+	health = M.cmd("checkhealth"),
+	restart = M.cmd("wa | restart"),
+	update = vim.pack.update,
+	format = M.cmd("lua vim.lsp.buf.format({ async = true })"),
+	buf = {
+		write = M.cmd("write"),
+		write_all = M.cmd("wall"),
+	},
+	git = {
+		lazygit = M.cmd("terminal lazygit"),
+	},
 })
 
 return M
