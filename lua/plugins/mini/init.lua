@@ -7,7 +7,7 @@ function M.setup()
 	for _, mod in ipairs(modules) do
 		require("plugins.mini." .. mod)
 	end
-	require("util.palette").setup()
+	require("utils.palette").setup()
 end
 
 return M

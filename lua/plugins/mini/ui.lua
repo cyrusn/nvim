@@ -1,4 +1,4 @@
-local palette = require("util.palette")
+local palette = require("utils.palette")
 
 -- mini.tabline
 require("mini.tabline").setup()

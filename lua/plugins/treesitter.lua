@@ -1,4 +1,4 @@
-local palette = require("util.palette")
+local palette = require("utils.palette")
 local prompt = palette.prompt
 local cmd = palette.cmd
 
