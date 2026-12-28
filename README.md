@@ -26,7 +26,7 @@ Neovim's built-in Treesitter runtime handles bundled parsers (`c`, `diff`,
 
 - `init.lua` — leader keys and auto-loader for `lua/config/` and `lua/plugins/`
 - `lua/utils/` — internal helpers (`palette.lua` Command Palette registry and action wrappers)
-- `lua/config/` — options, keymaps, autocommands, and submodule loader
+- `lua/config/` — options, keymaps, and autocommands
 - `lua/plugins/` — plugin setups (`mini/` holds core, UI, workflow, and editing modules)
 
 ## Entry Points

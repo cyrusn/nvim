@@ -13,7 +13,7 @@ MiniPick.setup({
 
 vim.keymap.set("n", "<leader>,", MiniPick.builtin.buffers, { desc = "Buffers" })
 vim.keymap.set("n", "<leader>/", MiniPick.builtin.grep_live, { desc = "Grep" })
-vim.keymap.set({ "n", "x" }, "<leader>p", "<cmd>Pick registry<cr>", { desc = "Command Palette" })
+vim.keymap.set({ "n", "x" }, "<leader>p", palette.open, { desc = "Command Palette" })
 vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Resume Palette" })
 vim.keymap.set("n", "<leader><space>", MiniPick.builtin.files, { desc = "Find Files" })
 
