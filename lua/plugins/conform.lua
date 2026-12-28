@@ -1,5 +1,3 @@
-vim.pack.add({ "https://github.com/stevearc/conform.nvim" })
-
 vim.keymap.set({ "n", "v" }, "<leader>f", function()
 	require("conform").format({
 		lsp_format = "fallback",

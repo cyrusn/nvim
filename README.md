@@ -24,10 +24,9 @@ Neovim's built-in Treesitter runtime handles bundled parsers (`c`, `diff`,
 
 ## Layout
 
-- `init.lua` — leader keys and auto-loader for `lua/config/` and `lua/plugins/`
-- `lua/utils/` — internal helpers (`palette.lua` Command Palette registry and action wrappers)
-- `lua/config/` — options, keymaps, and autocommands
-- `lua/plugins/` — plugin setups (`mini/` holds core, UI, workflow, and editing modules)
+- `init.lua` — leader keys and entry point for `lua/config/` and `lua/plugins/`
+- `lua/config/` — pure Neovim options, keymaps, and autocommands
+- `lua/plugins/` — `init.lua` installs all plugins via `vim.pack.add` and loads each plugin config (`conform`, `copilot`, `mason`, `mini`, `palette`, `treesitter`)
 
 ## Entry Points
 
@@ -37,6 +36,6 @@ live keymap hints via `mini.clue`.
 - `<leader>p` — Command Palette (all pickers, Git, LSP, buffer, window, and system actions)
 - `<leader><space>` — Find files
 - `<leader>/` — Live grep
-- `<leader>,` — Buffers
+- `<leader><tab>` — Resume last picker
 - `<leader>e` — File explorer
 - `<leader>f` — Format buffer/selection

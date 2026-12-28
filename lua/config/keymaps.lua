@@ -23,7 +23,7 @@ local jump_quickfix = function(direction, fallback_cmd)
 		if ok then
 			MiniBracketed.quickfix(direction)
 		else
-			vim.cmd(fallback_cmd)
+			pcall(vim.cmd, fallback_cmd)
 		end
 	end
 end

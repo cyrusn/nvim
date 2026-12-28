@@ -1,9 +1,246 @@
-local palette = require("utils.palette")
+local palette = require("palette")
 local cmd = palette.cmd
 local func = palette.func
+local MiniPick = require("mini.pick")
+
+--------------------------------------------------------------------------------
+-- Core
+--------------------------------------------------------------------------------
+
+-- mini.basics
+require("mini.basics").setup({
+	options = {
+		basic = true,
+		extra_ui = true,
+		win_borders = "auto",
+	},
+	mappings = {
+		basic = true,
+		windows = true,
+		move_with_alt = true,
+		option_toggle_prefix = [[\]],
+		search = true,
+	},
+	autocommands = {
+		basic = true,
+		relnum_in_visual_mode = false,
+	},
+})
+
+-- mini.hues
+require("mini.hues").setup({
+	background = "#0d1e3a",
+	foreground = "#93a1a1",
+	plugins = {
+		default = false,
+		["nvim-mini/mini.nvim"] = true,
+		["williamboman/mason.nvim"] = true,
+	},
+})
+
+-- mini.icons
+local MiniIcons = require("mini.icons")
+MiniIcons.setup()
+MiniIcons.mock_nvim_web_devicons()
+MiniIcons.tweak_lsp_kind()
+
+-- mini.misc
+local MiniMisc = require("mini.misc")
+MiniMisc.setup()
+MiniMisc.setup_termbg_sync()
+MiniMisc.setup_restore_cursor()
+
+palette.add({
+	win = {
+		zoom = MiniMisc.zoom,
+		resize = MiniMisc.resize_window,
+	},
+})
+
+--------------------------------------------------------------------------------
+-- UI
+--------------------------------------------------------------------------------
+
+-- mini.tabline
+require("mini.tabline").setup()
+
+-- mini.statusline
+local MiniStatusline = require("mini.statusline")
+
+local active_content = function()
+	local git_summary = vim.b.minigit_summary
+
+	local mode, mode_hl = MiniStatusline.section_mode({ trunc_width = 120 })
+	local diff = MiniStatusline.section_diff({ trunc_width = 75 })
+	local diagnostics = MiniStatusline.section_diagnostics({ trunc_width = 75 })
+	local git = (git_summary and git_summary.head_name) and (" " .. git_summary.head_name) or ""
+	local lsp = MiniStatusline.section_lsp({ trunc_width = 75 })
+	local filename = vim.bo.buftype == "terminal" and "%t" or "%f %h%m%r"
+	local fileinfo = "%y %{toupper(&fenc==''?&enc:&fenc)}"
+	local location = "%l/%3L (%p%%) Col:%2c"
+	local search = MiniStatusline.section_searchcount({ trunc_width = 75 })
+
+	return MiniStatusline.combine_groups({
+		{ hl = mode_hl, strings = { mode } },
+		{ hl = "MiniStatuslineDevinfo", strings = { git } },
+		"%<", -- Mark general truncate point
+		{ hl = "MiniStatuslineFilename", strings = { filename } },
+		"%=", -- End left alignment
+		{ hl = "MiniStatuslineFilename", strings = { diff, diagnostics, lsp } },
+		{ hl = "MiniStatuslineFileinfo", strings = { fileinfo } },
+		{ hl = mode_hl, strings = { search, location } },
+	})
+end
+
+MiniStatusline.setup({
+	content = {
+		active = active_content,
+		inactive = nil,
+	},
+	use_icons = true,
+})
+
+-- mini.statuscolumn
+local MiniStatuscolumn = require("mini.statuscolumn")
+MiniStatuscolumn.setup({
+	content = MiniStatuscolumn.gen_content.main({
+		{ sep = "   " },
+	}),
+})
+
+-- mini.indentscope
+local MiniIndentscope = require("mini.indentscope")
+MiniIndentscope.setup({
+	symbol = "│",
+	draw = {
+		delay = 0,
+		animation = MiniIndentscope.gen_animation.none(),
+	},
+})
+
+local indentscope_group = vim.api.nvim_create_augroup("MiniIndentscopeDisable", { clear = true })
+vim.api.nvim_create_autocmd("FileType", {
+	group = indentscope_group,
+	pattern = { "checkhealth", "git", "help", "mason", "minifiles", "mininotify", "minipick", "qf" },
+	callback = function(ev)
+		vim.b[ev.buf].miniindentscope_disable = true
+	end,
+})
+vim.api.nvim_create_autocmd("TermOpen", {
+	group = indentscope_group,
+	callback = function(ev)
+		vim.b[ev.buf].miniindentscope_disable = true
+	end,
+})
+
+-- mini.hipatterns
+local MiniHipatterns = require("mini.hipatterns")
+local hi_words = require("mini.extra").gen_highlighter.words
+MiniHipatterns.setup({
+	highlighters = {
+		fixme = hi_words({ "FIXME" }, "MiniHipatternsFixme"),
+		hack = hi_words({ "HACK" }, "MiniHipatternsHack"),
+		todo = hi_words({ "TODO" }, "MiniHipatternsTodo"),
+		note = hi_words({ "NOTE" }, "MiniHipatternsNote"),
+		hex_color = MiniHipatterns.gen_highlighter.hex_color(),
+	},
+})
+
+-- mini.notify
+local MiniNotify = require("mini.notify")
+
+local function clean_msg(msg)
+	return (msg:gsub("\n", " "))
+end
+
+local function format_notify_line(notif)
+	return string.format("[%s] %s", os.date("%H:%M", notif.ts_update), clean_msg(notif.msg))
+end
+
+MiniNotify.setup({
+	content = { format = format_notify_line },
+	window = { config = { border = "none" } },
+})
+
+local notify_history = function()
+	local history = MiniNotify.get_all()
+	table.sort(history, function(a, b)
+		return a.ts_update > b.ts_update
+	end)
+
+	local items = vim.tbl_map(function(notif)
+		return { text = format_notify_line(notif), msg = clean_msg(notif.msg) }
+	end, history)
+
+	MiniPick.start({
+		source = {
+			name = "Notification history",
+			items = items,
+			choose = function(item)
+				vim.fn.setreg("+", item.msg)
+			end,
+		},
+	})
+end
+
+palette.add({
+	notify = {
+		history = notify_history,
+	},
+})
+
+-- mini.cmdline
+require("mini.cmdline").setup()
+
+-- mini.input
+require("mini.input").setup()
+
+-- mini.clue
+local MiniClue = require("mini.clue")
+MiniClue.setup({
+	triggers = {
+		{ mode = { "n", "x" }, keys = "<leader>" },
+		{ mode = { "n", "x" }, keys = [[\]] },
+		{ mode = "n", keys = "[" },
+		{ mode = "n", keys = "]" },
+		{ mode = "i", keys = "<C-x>" },
+		{ mode = { "n", "x" }, keys = "g" },
+		{ mode = { "n", "x" }, keys = "s" },
+		{ mode = { "n", "x" }, keys = "'" },
+		{ mode = { "n", "x" }, keys = "`" },
+		{ mode = { "n", "x" }, keys = '"' },
+		{ mode = { "i", "c" }, keys = "<C-r>" },
+		{ mode = "n", keys = "<C-w>" },
+		{ mode = { "n", "x" }, keys = "z" },
+	},
+	clues = {
+		MiniClue.gen_clues.square_brackets(),
+		MiniClue.gen_clues.builtin_completion(),
+		{
+			{ mode = { "n", "x" }, keys = "gr", desc = "+LSP" },
+			{ mode = { "n", "x" }, keys = "g'", desc = "+Jump to mark (line)" },
+			{ mode = { "n", "x" }, keys = "g`", desc = "+Jump to mark (exact)" },
+		},
+		MiniClue.gen_clues.g(),
+		MiniClue.gen_clues.marks(),
+		MiniClue.gen_clues.registers(),
+		MiniClue.gen_clues.windows({
+			submode_move = true,
+			submode_navigate = true,
+			submode_resize = true,
+		}),
+		MiniClue.gen_clues.z(),
+	},
+	window = {
+		delay = 200,
+	},
+})
+
+--------------------------------------------------------------------------------
+-- Workflow
+--------------------------------------------------------------------------------
 
 -- mini.pick
-local MiniPick = require("mini.pick")
 MiniPick.setup({
 	mappings = {
 		refine = "<C-y>",
@@ -11,9 +248,15 @@ MiniPick.setup({
 	},
 })
 
-vim.keymap.set("n", "<leader>,", MiniPick.builtin.buffers, { desc = "Buffers" })
+palette.setup({
+	sources = {
+		function()
+			return MiniPick.registry
+		end,
+	},
+})
+
 vim.keymap.set("n", "<leader>/", MiniPick.builtin.grep_live, { desc = "Grep" })
-vim.keymap.set({ "n", "x" }, "<leader>p", palette.open, { desc = "Command Palette" })
 vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Resume Palette" })
 vim.keymap.set("n", "<leader><space>", MiniPick.builtin.files, { desc = "Find Files" })
 
@@ -388,3 +631,74 @@ palette.add({
 		clear = clear_labels,
 	},
 })
+
+--------------------------------------------------------------------------------
+-- Edit
+--------------------------------------------------------------------------------
+
+-- mini.ai
+require("mini.ai").setup()
+
+-- mini.align
+require("mini.align").setup()
+
+-- mini.move
+require("mini.move").setup()
+
+-- mini.pairs
+require("mini.pairs").setup()
+
+-- mini.splitjoin
+require("mini.splitjoin").setup()
+for _, mode in ipairs({ "n", "x" }) do
+	local map = vim.fn.maparg("gS", mode, false, true)
+	if map.rhs then
+		vim.keymap.set(mode, "gS", map.rhs, {
+			expr = map.expr == 1,
+			silent = map.silent == 1,
+			desc = "Split/join arguments",
+		})
+	end
+end
+
+-- mini.surround
+require("mini.surround").setup()
+
+-- mini.snippets
+local MiniSnippets = require("mini.snippets")
+MiniSnippets.setup({
+	snippets = {
+		MiniSnippets.gen_loader.from_lang(),
+	},
+})
+MiniSnippets.start_lsp_server({ match = false })
+
+-- mini.completion
+local MiniCompletion = require("mini.completion")
+MiniCompletion.setup({
+	window = {
+		info = { border = "rounded" },
+		signature = { border = "rounded" },
+	},
+})
+vim.lsp.config("*", { capabilities = MiniCompletion.get_lsp_capabilities() })
+
+-- mini.keymap
+local map_multistep = require("mini.keymap").map_multistep
+local expand_snippet = {
+	condition = function()
+		local col = vim.fn.col(".")
+		if col <= 1 or not vim.api.nvim_get_current_line():sub(col - 1, col - 1):match("%S") then
+			return false
+		end
+		return #MiniSnippets.expand({ insert = false }) > 0
+	end,
+	action = function()
+		return "<Cmd>lua MiniSnippets.expand()<CR>"
+	end,
+}
+
+map_multistep("i", "<Tab>", { "minisnippets_next", expand_snippet, "pmenu_next" })
+map_multistep("i", "<S-Tab>", { "minisnippets_prev", "pmenu_prev", "decrease_indent" })
+map_multistep("i", "<CR>", { "pmenu_accept", "minipairs_cr" })
+map_multistep("i", "<BS>", { "minipairs_bs" })

@@ -20,6 +20,9 @@ vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("cyrusn_git_folding", { clear = true }),
 	pattern = { "git", "diff" },
 	callback = function()
+		if not _G.MiniGit then
+			return
+		end
 		vim.opt_local.foldmethod = "expr"
 		vim.opt_local.foldexpr = "v:lua.MiniGit.diff_foldexpr()"
 	end,
