@@ -29,7 +29,7 @@ require("mini.basics").setup({
 
 -- mini.hues
 require("mini.hues").setup({
-	background = "#0d1e3a",
+	background = "#081823",
 	foreground = "#93a1a1",
 })
 
@@ -259,7 +259,7 @@ MiniPick.setup({
 })
 
 vim.keymap.set("n", "<leader>/", MiniPick.builtin.grep_live, { desc = "Grep" })
-vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Resume Palette" })
+vim.keymap.set("n", "<leader><tab>", MiniPick.builtin.resume, { desc = "Resume" })
 vim.keymap.set("n", "<leader><space>", MiniPick.builtin.files, { desc = "Find Files" })
 
 local function grep_word(local_opts)
@@ -660,9 +660,6 @@ require("mini.align").setup()
 
 -- mini.move
 require("mini.move").setup()
-
--- mini.pairs
-require("mini.pairs").setup()
 
 -- mini.splitjoin
 require("mini.splitjoin").setup()

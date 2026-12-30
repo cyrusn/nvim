@@ -1,6 +1,5 @@
 local palette = require("palette")
 local cmd = palette.cmd
-local func = palette.func
 
 palette.add({
 	restart = cmd("restart"),
@@ -14,13 +13,6 @@ palette.add({
 	},
 	git = {
 		lazygit = cmd("terminal lazygit"),
-		commit = func(vim.ui.input, {
-			prompt = "Commit message: ",
-		}, function(msg)
-			if msg and msg ~= "" then
-				vim.cmd("Git commit -m " .. vim.fn.fnameescape(msg))
-			end
-		end),
 	},
 	sys = {
 		format = cmd("lua vim.lsp.buf.format({ async = true })"),

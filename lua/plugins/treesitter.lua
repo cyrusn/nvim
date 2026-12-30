@@ -3,7 +3,7 @@ local prompt = palette.prompt
 local cmd = palette.cmd
 
 palette.add({
-	ts = {
+	treesitter = {
 		install = prompt("TSInstall"),
 		uninstall = prompt("TSUninstall"),
 		update = cmd("TSUpdate"),
