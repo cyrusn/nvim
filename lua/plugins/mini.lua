@@ -31,11 +31,6 @@ require("mini.basics").setup({
 require("mini.hues").setup({
 	background = "#0d1e3a",
 	foreground = "#93a1a1",
-	plugins = {
-		default = false,
-		["nvim-mini/mini.nvim"] = true,
-		["williamboman/mason.nvim"] = true,
-	},
 })
 
 -- mini.icons
@@ -241,19 +236,24 @@ MiniClue.setup({
 --------------------------------------------------------------------------------
 
 -- mini.pick
+local win_config = function()
+	local height = math.floor(0.618 * vim.o.lines)
+	local width = math.floor(0.618 * vim.o.columns)
+	return {
+		anchor = "NW",
+		height = height,
+		width = width,
+		row = math.floor(0.5 * (vim.o.lines - height)),
+		col = math.floor(0.5 * (vim.o.columns - width)),
+	}
+end
+
 MiniPick.setup({
 	mappings = {
 		refine = "<C-y>",
 		refine_marked = "<C-q>",
 	},
-})
-
-palette.setup({
-	sources = {
-		function()
-			return MiniPick.registry
-		end,
-	},
+	window = { config = win_config },
 })
 
 vim.keymap.set("n", "<leader>/", MiniPick.builtin.grep_live, { desc = "Grep" })
@@ -272,6 +272,7 @@ palette.add({
 
 -- mini.extra (pickers, LSP & diagnostics)
 require("mini.extra").setup()
+
 palette.add({
 	history = {
 		cmd = cmd('Pick history scope="cmd"'),
@@ -305,7 +306,16 @@ palette.add({
 		float = vim.diagnostic.open_float,
 		quickfix = vim.diagnostic.setqflist,
 	},
-}, { exclude = { "list", "history", "buf_lines", "registry", "cli", "lsp" } })
+}, {
+	exclude = {
+		"list",
+		"history",
+		"buf_lines",
+		"registry",
+		"cli",
+		"lsp",
+	},
+})
 
 -- mini.files
 local MiniFiles = require("mini.files")
@@ -416,7 +426,9 @@ MiniFiles.setup({
 		width_nofocus = 15,
 		width_preview = 60,
 	},
-	content = { filter = filter },
+	content = {
+		filter = filter,
+	},
 })
 
 local function minifiles_toggle(mode)
@@ -467,7 +479,9 @@ palette.add({
 	},
 })
 
-vim.keymap.set("n", "<leader>e", minifiles_toggle, { desc = "Explorer" })
+vim.keymap.set("n", "<leader>e", function()
+	MiniFiles.open(vim.api.nvim_buf_get_name(0))
+end, { desc = "Explorer" })
 
 -- mini.bufremove
 local MiniBufremove = require("mini.bufremove")
@@ -675,12 +689,14 @@ MiniSnippets.start_lsp_server({ match = false })
 
 -- mini.completion
 local MiniCompletion = require("mini.completion")
+
 MiniCompletion.setup({
 	window = {
 		info = { border = "rounded" },
 		signature = { border = "rounded" },
 	},
 })
+
 vim.lsp.config("*", { capabilities = MiniCompletion.get_lsp_capabilities() })
 
 -- mini.keymap

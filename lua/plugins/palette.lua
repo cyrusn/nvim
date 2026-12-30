@@ -4,7 +4,10 @@ local cmd = palette.cmd
 palette.add({
 	health = cmd("checkhealth"),
 	restart = cmd("restart"),
-	update = vim.pack.update,
+	pack = {
+		update = vim.pack.update,
+		delete = cmd("packdel ++all"),
+	},
 	format = cmd("lua vim.lsp.buf.format({ async = true })"),
 	buf = {
 		write = cmd("w"),
@@ -15,4 +18,11 @@ palette.add({
 	},
 })
 
+palette.setup({
+	sources = {
+		function()
+			return require("mini.pick").registry
+		end,
+	},
+})
 vim.keymap.set({ "n", "x" }, "<leader>p", palette.open, { desc = "Command Palette" })
