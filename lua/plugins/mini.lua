@@ -188,7 +188,9 @@ palette.add({
 require("mini.cmdline").setup()
 
 -- mini.input
-require("mini.input").setup()
+require("mini.input").setup({
+	scope = "cursor",
+})
 
 -- mini.clue
 local MiniClue = require("mini.clue")
